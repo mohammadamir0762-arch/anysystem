@@ -17,6 +17,7 @@ const https = require('https');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const { Readable } = require('stream');
 const { WebSocketServer } = require('ws');
 
 const PORT = Number(process.env.PORT) || 8080;
@@ -189,6 +190,82 @@ const SECURITY_HEADERS = {
   ].join('; '),
 };
 
+// ---------------------------------------------------------------------------
+// App downloads: /download/<file>
+// ---------------------------------------------------------------------------
+// Streams the latest release file from GitHub through this server. Some
+// networks block GitHub's download host (release-assets.githubusercontent.com),
+// so the website's Download buttons point here instead.
+
+const DOWNLOAD_TYPES = {
+  'AnySystem-Agent-Setup.exe': 'application/vnd.microsoft.portable-executable',
+  'AnySystem-Agent-Portable.exe': 'application/vnd.microsoft.portable-executable',
+  'AnySystem-Agent-mac-arm64.dmg': 'application/x-apple-diskimage',
+  'AnySystem-Agent-mac-x64.dmg': 'application/x-apple-diskimage',
+  'AnySystem-Agent-linux.AppImage': 'application/octet-stream',
+  'AnySystem-Android.apk': 'application/vnd.android.package-archive',
+};
+const MAX_DOWNLOADS_PER_HOUR = 20; // per IP
+const downloadLog = new Map(); // ip -> timestamps of recent downloads
+
+function releaseBase() {
+  const base = env('RELEASE_BASE') || 'https://github.com/mohammadamir0762-arch/anysystem/releases/latest/download/';
+  return base.endsWith('/') ? base : base + '/';
+}
+
+async function handleDownload(req, res, name) {
+  const type = Object.hasOwn(DOWNLOAD_TYPES, name) ? DOWNLOAD_TYPES[name] : null;
+  if (!type) {
+    res.writeHead(404, { 'content-type': 'text/plain' });
+    return res.end('Not found');
+  }
+  const ip = clientIp(req);
+  const now = Date.now();
+  const recent = (downloadLog.get(ip) || []).filter((t) => now - t < 3600 * 1000);
+  if (req.method === 'GET') {
+    if (recent.length >= MAX_DOWNLOADS_PER_HOUR) {
+      res.writeHead(429, { 'content-type': 'text/plain', 'retry-after': '3600' });
+      return res.end('Too many downloads from this network. Try again in an hour.');
+    }
+    recent.push(now);
+  }
+  downloadLog.set(ip, recent);
+
+  const abort = new AbortController();
+  res.on('close', () => abort.abort()); // the visitor cancelled: stop fetching too
+  let upstream;
+  try {
+    upstream = await fetch(releaseBase() + name, { method: req.method, redirect: 'follow', signal: abort.signal });
+  } catch (err) {
+    if (!res.headersSent && !res.destroyed) {
+      res.writeHead(502, { 'content-type': 'text/plain' });
+      res.end('The download is unavailable right now. Please try again in a minute.');
+    }
+    return;
+  }
+  if (!upstream.ok) {
+    if (upstream.body) upstream.body.cancel().catch(() => {});
+    res.writeHead(upstream.status === 404 ? 404 : 502, { 'content-type': 'text/plain' });
+    return res.end(upstream.status === 404 ? 'Not found' : 'The download is unavailable right now. Please try again in a minute.');
+  }
+  const headers = {
+    'content-type': type,
+    'content-disposition': `attachment; filename="${name}"`,
+    'cache-control': 'no-store',
+    'x-content-type-options': 'nosniff',
+  };
+  const length = upstream.headers.get('content-length');
+  if (length) headers['content-length'] = length;
+  res.writeHead(200, headers);
+  if (req.method === 'HEAD' || !upstream.body) {
+    if (upstream.body) upstream.body.cancel().catch(() => {});
+    return res.end();
+  }
+  Readable.fromWeb(upstream.body)
+    .on('error', () => res.destroy())
+    .pipe(res);
+}
+
 function handleHttp(req, res) {
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     res.writeHead(405, { allow: 'GET, HEAD' });
@@ -204,6 +281,10 @@ function handleHttp(req, res) {
   if (pathname === '/healthz') {
     res.writeHead(200, { 'content-type': 'text/plain' });
     return res.end('ok');
+  }
+  if (pathname.startsWith('/download/')) {
+    handleDownload(req, res, pathname.slice('/download/'.length)).catch(() => res.destroy());
+    return;
   }
   if (pathname === '/') pathname = '/index.html';
   if (pathname.includes('\0')) {
@@ -491,6 +572,9 @@ const housekeeping = setInterval(() => {
   const now = Date.now();
   for (const [id, entry] of registry) {
     if (!entry.ws && now - entry.lastSeen > ID_RESERVATION_MS) registry.delete(id);
+  }
+  for (const [ip, times] of downloadLog) {
+    if (times.every((t) => now - t > 3600 * 1000)) downloadLog.delete(ip);
   }
   for (const [ip, st] of ipStats) {
     if (st.blockedUntil < now && st.connects.every((t) => now - t > 60 * 1000) && st.failures.every((t) => now - t > FAILURE_WINDOW_MS)) {

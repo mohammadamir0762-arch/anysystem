@@ -318,6 +318,50 @@ test('TURN_URLS: bare host:port becomes UDP + TCP relay URLs with the static log
   }
 });
 
+test('downloads are streamed from the release host through /download/', async () => {
+  const apk = Buffer.alloc(300 * 1024, 7);
+  // Fake GitHub: redirects to a storage host, like the real one does.
+  const gh = http.createServer((req, res) => {
+    if (req.url === '/latest/download/AnySystem-Android.apk') {
+      res.writeHead(302, { location: '/storage/apk-blob' });
+      return res.end();
+    }
+    if (req.url === '/storage/apk-blob') {
+      res.writeHead(200, { 'content-type': 'application/octet-stream', 'content-length': apk.length });
+      return res.end(apk);
+    }
+    res.writeHead(404);
+    res.end();
+  });
+  await new Promise((r) => gh.listen(0, '127.0.0.1', r));
+  process.env.RELEASE_BASE = `http://127.0.0.1:${gh.address().port}/latest/download`;
+  const fetchBody = (p) =>
+    new Promise((resolve, reject) => {
+      http.get(`http://${base}${p}`, (res) => {
+        const chunks = [];
+        res.on('data', (d) => chunks.push(d));
+        res.on('end', () => resolve({ status: res.statusCode, headers: res.headers, body: Buffer.concat(chunks) }));
+      }).on('error', reject);
+    });
+  try {
+    const ok = await fetchBody('/download/AnySystem-Android.apk');
+    assert.equal(ok.status, 200);
+    assert.equal(ok.headers['content-type'], 'application/vnd.android.package-archive');
+    assert.equal(ok.headers['content-disposition'], 'attachment; filename="AnySystem-Android.apk"');
+    assert.equal(Number(ok.headers['content-length']), apk.length);
+    assert.ok(ok.body.equals(apk), 'file arrives intact');
+
+    // Only the real app files can be fetched.
+    assert.equal((await fetchBody('/download/server.js')).status, 404);
+    assert.equal((await fetchBody('/download/..%2Fserver.js')).status, 404);
+    // A listed file that the release doesn't have.
+    assert.equal((await fetchBody('/download/AnySystem-Agent-Setup.exe')).status, 404);
+  } finally {
+    delete process.env.RELEASE_BASE;
+    gh.close();
+  }
+});
+
 test('repeated wrong passwords block the IP', async () => {
   const { h, reg } = await host();
   const v = client();

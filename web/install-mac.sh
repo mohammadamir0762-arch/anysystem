@@ -9,7 +9,8 @@
 # doesn't show the "Apple could not verify…" warning for unsigned apps.
 #
 # Optional environment variables:
-#   ANYSYSTEM_DMG_URL      download from here instead of GitHub (e.g. a mirror)
+#   ANYSYSTEM_SITE         the AnySystem website to download from (default below)
+#   ANYSYSTEM_DMG_URL      download this exact file instead
 #   ANYSYSTEM_INSTALL_DIR  install somewhere other than /Applications
 #
 # Everything is inside main() so a partially downloaded script never runs.
@@ -26,7 +27,7 @@ main() {
 
   local repo="mohammadamir0762-arch/anysystem"
   local app="AnySystem Agent.app"
-  local arch dest url
+  local arch dest
 
   if [ "$(uname -s)" != Darwin ]; then
     echo "This installer is for macOS. Other systems: download the app from the website." >&2
@@ -41,7 +42,8 @@ main() {
     *) echo "Unsupported processor: $(uname -m)" >&2; exit 1 ;;
   esac
 
-  url="${ANYSYSTEM_DMG_URL:-https://github.com/$repo/releases/latest/download/AnySystem-Agent-mac-$arch.dmg}"
+  local file="AnySystem-Agent-mac-$arch.dmg"
+  local site="${ANYSYSTEM_SITE:-https://anysystem.onrender.com}"
   dest="${ANYSYSTEM_INSTALL_DIR:-/Applications}"
   if [ ! -w "$dest" ]; then
     dest="$HOME/Applications"
@@ -53,7 +55,13 @@ main() {
   local tmp="$TMP_DIR"
 
   echo "Downloading AnySystem Agent for Mac ($arch)…"
-  curl -fL --progress-bar -o "$tmp/app.dmg" "$url"
+  if [ -n "${ANYSYSTEM_DMG_URL:-}" ]; then
+    curl -fL --progress-bar -o "$tmp/app.dmg" "$ANYSYSTEM_DMG_URL"
+  # Through the website first (some networks block GitHub's download host), then GitHub.
+  elif ! curl -fL --progress-bar -o "$tmp/app.dmg" "$site/download/$file"; then
+    echo "Trying GitHub instead…"
+    curl -fL --progress-bar -o "$tmp/app.dmg" "https://github.com/$repo/releases/latest/download/$file"
+  fi
 
   mkdir "$tmp/mnt"
   hdiutil attach -nobrowse -noautoopen -readonly -quiet -mountpoint "$tmp/mnt" "$tmp/app.dmg" </dev/null

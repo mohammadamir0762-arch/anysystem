@@ -821,7 +821,8 @@ document.addEventListener('webkitfullscreenchange', onFullscreenChange);
 
 // Point the main Download button at the right installer for this computer.
 async function setupDownloadButton() {
-  const base = 'https://github.com/mohammadamir0762-arch/anysystem/releases/latest/download/';
+  // Served through our own server: some networks block GitHub's download host.
+  const base = 'download/';
   const btn = $('#dl-primary');
   const set = (file, label) => {
     btn.href = base + file;

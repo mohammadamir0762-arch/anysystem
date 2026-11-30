@@ -224,6 +224,7 @@ Only use this on devices you own, or with the clear permission of the person who
 | `TURN_SECRET` | none | coturn `static-auth-secret` (time-limited credentials) |
 | `TURN_USERNAME`, `TURN_CREDENTIAL` | none | Static TURN credentials (if not using `TURN_SECRET`) |
 | `TLS_CERT`, `TLS_KEY` | none | Serve HTTPS directly (paths to PEM files) |
+| `RELEASE_BASE` | this repo's latest GitHub release | Where `/download/<file>` fetches the apps from. The website's Download buttons go through the server, because some networks block GitHub's download host. |
 | `TRUST_PROXY` | off | Set to `1` behind a reverse proxy so rate limits use `X-Forwarded-For` |
 
 **Agent:**
