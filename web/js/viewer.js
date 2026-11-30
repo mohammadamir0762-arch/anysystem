@@ -832,7 +832,7 @@ async function setupDownloadButton() {
   const btn = $('#dl-primary');
   const set = (file, label) => {
     btn.href = base + file;
-    btn.textContent = label;
+    btn.querySelector('.dl-label').textContent = label; // keeps the icon
   };
   if (PLATFORM === 'windows') set('AnySystem-Agent-Setup.exe', 'Download for Windows');
   else if (PLATFORM === 'linux') set('AnySystem-Agent-linux.AppImage', 'Download for Linux');
@@ -880,7 +880,8 @@ if (hashId && /^\d{9}$/.test(hashId)) {
 renderRecent();
 
 if (IN_APP) {
-  // The agent window already covers sharing this computer.
+  // The app already covers sharing this device; drop the website extras.
+  document.body.classList.add('in-app');
   $('#share-card').hidden = true;
   el.hero.hidden = true;
   IN_APP.launch().then((l) => {

@@ -11,21 +11,64 @@
 </head>
 <body class="page-home">
   <header class="topbar">
-    <span class="brand">
-      <img src="icon.svg" alt="" width="24" height="24">
+    <a class="brand" href="./">
+      <img src="icon.svg" alt="" width="28" height="28">
       <span>AnySystem</span>
-    </span>
+    </a>
+    <nav class="topnav marketing" aria-label="Page">
+      <a href="#how">How it works</a>
+      <a href="#get-app" class="topnav-cta">Download</a>
+    </nav>
   </header>
 
   <div class="hero">
-    <h1>Remote desktop, your way</h1>
-    <p>Connect to a computer that's sharing with you, or let someone you trust connect to this one.</p>
+    <div class="hero-text">
+      <h1>Reach your computer or phone <span class="grad">from anywhere</span></h1>
+      <p class="lead">Connect to a device with its ID and password, or let someone you trust connect to yours. The other side always has to accept.</p>
+      <ul class="trust">
+        <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>End-to-end encrypted</li>
+        <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.8 2.8L16 9.5"/></svg>Accept every connection</li>
+        <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="14" height="10" rx="1.5"/><path d="M6 18h6M9 14v4"/><rect x="17" y="8" width="5" height="12" rx="1.2"/></svg>Windows, Mac, Linux &amp; Android</li>
+      </ul>
+    </div>
+    <div class="hero-art" aria-hidden="true">
+      <svg viewBox="0 0 360 220" class="art">
+        <defs>
+          <linearGradient id="art-screen" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" class="art-stop-a"/>
+            <stop offset="1" class="art-stop-b"/>
+          </linearGradient>
+        </defs>
+        <rect class="art-device" x="18" y="34" width="196" height="130" rx="12"/>
+        <rect x="28" y="44" width="176" height="104" rx="6" fill="url(#art-screen)"/>
+        <rect class="art-line" x="44" y="62" width="70" height="8" rx="4"/>
+        <rect class="art-line dim" x="44" y="78" width="110" height="8" rx="4"/>
+        <rect class="art-line dim" x="44" y="94" width="90" height="8" rx="4"/>
+        <path class="art-cursor" d="M140 108l0 26 7-6 5 11 5-2-5-11 9-1z"/>
+        <path class="art-device-stand" d="M96 164h40l6 18H90z"/>
+        <rect class="art-device" x="268" y="58" width="76" height="140" rx="14"/>
+        <rect x="276" y="70" width="60" height="112" rx="6" fill="url(#art-screen)"/>
+        <rect class="art-line" x="284" y="84" width="34" height="6" rx="3"/>
+        <rect class="art-line dim" x="284" y="96" width="44" height="6" rx="3"/>
+        <path class="art-link" d="M214 100 C 236 100, 246 128, 268 128"/>
+        <circle class="art-badge" cx="241" cy="114" r="15"/>
+        <g class="art-lock" transform="translate(233 105)">
+          <rect x="1" y="7" width="14" height="10" rx="2"/>
+          <path d="M4 7V5a4 4 0 0 1 8 0v2"/>
+        </g>
+      </svg>
+    </div>
   </div>
 
   <main class="home-main">
-    <section class="card">
-      <h2>Connect to a device</h2>
-      <p class="muted small">Ask the other person for the ID and password shown in their AnySystem window.</p>
+    <section class="card connect-card">
+      <div class="card-head">
+        <span class="card-icon"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h12M12 6l6 6-6 6"/><path d="M20 5v14"/></svg></span>
+        <div>
+          <h2>Connect to a device</h2>
+          <p class="muted small">Enter the ID and password shown in their AnySystem window.</p>
+        </div>
+      </div>
       <form id="connect-form" class="stack" autocomplete="off">
         <label class="field">
           <span>Remote ID</span>
@@ -36,10 +79,10 @@
           <input id="remote-password" type="password" placeholder="Password" maxlength="64" required autocapitalize="off" spellcheck="false">
         </label>
         <label class="field">
-          <span>Your name (shown to them)</span>
+          <span>Your name <span class="field-hint">shown to them, optional</span></span>
           <input id="viewer-name" type="text" placeholder="e.g. Work laptop" maxlength="40">
         </label>
-        <button class="btn primary" type="submit" id="connect-btn">Connect</button>
+        <button class="btn primary big" type="submit" id="connect-btn">Connect</button>
         <p class="error" id="home-error" role="alert" hidden></p>
       </form>
 
@@ -50,47 +93,91 @@
     </section>
 
     <section class="card" id="share-card">
-      <h2>Let someone connect to this device</h2>
-      <div class="option">
-        <h3>Full control: download the app</h3>
-        <p class="muted">Download and open AnySystem on the computer or Android phone you want to reach. It shows an ID and password, asks before anyone connects, and lets them use the mouse and keyboard (or tap and type on a phone).</p>
-        <a class="btn primary" id="dl-primary" href="https://github.com/mohammadamir0762-arch/anysystem/releases/latest">Download AnySystem</a>
-        <div class="mac-install" id="mac-install" hidden>
-          <p class="small"><strong>Mac: install without the security warning.</strong> Open <em>Terminal</em> (press ⌘ Space, type <em>Terminal</em>, press Return), paste this line and press Return. It downloads the app, puts it in Applications and opens it.</p>
-          <div class="cmd">
-            <code id="mac-install-cmd">curl -fsSL https://anysystem.onrender.com/install-mac.sh | bash</code>
-            <button type="button" class="btn secondary small" id="mac-install-copy">Copy</button>
-          </div>
-          <p class="muted small">Or use the Download button and follow "First time opening it?" below.</p>
+      <span class="anchor" id="get-app"></span>
+      <div class="card-head">
+        <span class="card-icon alt"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></span>
+        <div>
+          <h2>Let someone connect to this device</h2>
+          <p class="muted small">Install AnySystem on the computer or Android phone you want to reach. It shows an ID and password and asks before anyone connects.</p>
         </div>
-        <p class="muted small" id="dl-phone-note" hidden>iPhones and iPads can't be controlled remotely, because Apple doesn't allow it. You can still use this device to control a computer or an Android phone.</p>
-        <p class="muted small downloads">
-          All versions:
-          <a href="download/AnySystem-Agent-Setup.exe">Windows</a> ·
-          <a href="download/AnySystem-Agent-Portable.exe">Windows (no install)</a> ·
-          <a href="download/AnySystem-Agent-mac-arm64.dmg">Mac (Apple chip)</a> ·
-          <a href="download/AnySystem-Agent-mac-x64.dmg">Mac (Intel)</a> ·
-          <a href="download/AnySystem-Agent-linux.AppImage">Linux</a> ·
-          <a href="download/AnySystem-Android.apk">Android phone</a>
-        </p>
-        <details class="first-run">
-          <summary>First time opening it?</summary>
-          <ul>
-            <li><strong>Windows:</strong> if "Windows protected your PC" appears, click <em>More info → Run anyway</em>.</li>
-            <li><strong>Mac:</strong> open the .dmg and drag AnySystem Agent into Applications, then open it. If macOS says <em>"Not Opened"</em>, click <em>Done</em> (not <em>Move to Bin</em>), then go to <em>System Settings → Privacy &amp; Security</em>, scroll down and click <em>Open Anyway</em>. Or run this once in Terminal: <code>xattr -dr com.apple.quarantine "/Applications/AnySystem Agent.app"</code>. Then allow <em>Screen Recording</em> and <em>Accessibility</em> when the app asks, and reopen it.</li>
-            <li><strong>Linux:</strong> make the .AppImage executable (right-click → Properties → Allow executing) and open it.</li>
-            <li><strong>Android:</strong> open the downloaded APK and allow installing from your browser if asked. In the app, tap <em>Turn on remote control</em> so they can tap and type (otherwise it's view only).</li>
-          </ul>
-        </details>
       </div>
-      <div class="option">
-        <h3>View only: share from this browser</h3>
-        <p class="muted">Nothing to install. They can see your screen but can't control it. Works in desktop Chrome, Edge, Firefox and Safari.</p>
-        <a class="btn secondary" href="host.html" id="share-link">Share this screen</a>
-        <p class="muted small" id="share-unsupported" hidden>Not available on this device: phones and tablets can't share their screen from a browser. Open this page on a computer instead.</p>
+
+      <a class="btn primary big wide dl-btn" id="dl-primary" href="https://github.com/mohammadamir0762-arch/anysystem/releases/latest"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span class="dl-label">Download AnySystem</span></a>
+      <p class="muted small" id="dl-phone-note" hidden>iPhones and iPads can't be controlled remotely, because Apple doesn't allow it. You can still use this device to control a computer or an Android phone.</p>
+
+      <details class="mac-install" id="mac-install" hidden>
+        <summary><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M12 15h5"/></svg>Install with Terminal, no security warning</summary>
+        <p class="small muted">Open <em>Terminal</em> (press ⌘ Space, type <em>Terminal</em>, press Return), paste this line and press Return. It downloads the app, puts it in Applications and opens it.</p>
+        <div class="cmd">
+          <code id="mac-install-cmd">curl -fsSL https://anysystem.onrender.com/install-mac.sh | bash</code>
+          <button type="button" class="btn secondary small" id="mac-install-copy">Copy</button>
+        </div>
+      </details>
+
+      <div class="platforms">
+        <span class="section-label">All versions</span>
+        <div class="platform-grid">
+          <a class="platform" href="download/AnySystem-Agent-Setup.exe"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg><span>Windows</span><small>Installer</small></a>
+          <a class="platform" href="download/AnySystem-Agent-Portable.exe"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg><span>Windows</span><small>No install</small></a>
+          <a class="platform" href="download/AnySystem-Agent-mac-arm64.dmg"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 19h20"/></svg><span>Mac</span><small>Apple chip</small></a>
+          <a class="platform" href="download/AnySystem-Agent-mac-x64.dmg"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 19h20"/></svg><span>Mac</span><small>Intel</small></a>
+          <a class="platform" href="download/AnySystem-Agent-linux.AppImage"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg><span>Linux</span><small>AppImage</small></a>
+          <a class="platform" href="download/AnySystem-Android.apk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18h2"/></svg><span>Android</span><small>6 MB</small></a>
+        </div>
+      </div>
+
+      <details class="first-run">
+        <summary>First time opening it?</summary>
+        <ul>
+          <li><strong>Windows:</strong> if "Windows protected your PC" appears, click <em>More info → Run anyway</em>.</li>
+          <li><strong>Mac:</strong> open the .dmg and drag AnySystem Agent into Applications, then open it. If macOS says <em>"Not Opened"</em>, click <em>Done</em> (not <em>Move to Bin</em>), then go to <em>System Settings → Privacy &amp; Security</em>, scroll down and click <em>Open Anyway</em>. Then allow <em>Screen Recording</em> and <em>Accessibility</em> when the app asks, and reopen it.</li>
+          <li><strong>Linux:</strong> make the .AppImage executable (right-click → Properties → Allow executing) and open it.</li>
+          <li><strong>Android:</strong> open the downloaded APK and allow installing from your browser if asked. If Play Protect blocks it, pause <em>Scan apps with Play Protect</em> while installing. In the app, tap <em>Turn on remote control</em> so they can tap and type (otherwise it's view only).</li>
+        </ul>
+      </details>
+
+      <div class="share-browser">
+        <span class="share-icon"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></span>
+        <div class="share-text">
+          <strong>Nothing to install? Share view-only</strong>
+          <span class="muted small">From this browser tab. They can see your screen but can't control it.</span>
+        </div>
+        <a class="btn secondary" href="host.html" id="share-link">Share screen</a>
+        <p class="muted small" id="share-unsupported" hidden>Phones and tablets can't share their screen from a browser. Use the app instead.</p>
       </div>
     </section>
   </main>
+
+  <section class="how marketing" id="how">
+    <h2>How it works</h2>
+    <ol class="steps">
+      <li>
+        <span class="step-num">1</span>
+        <h3>Open AnySystem</h3>
+        <p>On the computer or Android phone you want to reach. It shows an ID and a password.</p>
+      </li>
+      <li>
+        <span class="step-num">2</span>
+        <h3>Share the ID and password</h3>
+        <p>Send them to the person who will connect, and only to someone you trust.</p>
+      </li>
+      <li>
+        <span class="step-num">3</span>
+        <h3>Accept, and you're connected</h3>
+        <p>They enter them here or in their app. You click Accept, and they see the screen and can use the mouse and keyboard.</p>
+      </li>
+    </ol>
+    <ul class="features">
+      <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><div><strong>Private by design</strong><span>Video and input go directly between the two devices, encrypted. When a relay is needed, it can't read them either.</span></div></li>
+      <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="m10.8 12.2 8.2-8.2M16 7l2 2M14 9l2 2"/></svg><div><strong>You stay in charge</strong><span>Every connection needs a password and your OK. Switch control off or end the session at any time.</span></div></li>
+      <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18h2"/></svg><div><strong>Control from your phone</strong><span>Tap to click, drag to move, two fingers to scroll, plus an on-screen keyboard.</span></div></li>
+    </ul>
+  </section>
+
+  <footer class="site-footer marketing">
+    <span>Only use AnySystem on devices you own, or with the owner's permission.</span>
+    <a href="https://github.com/mohammadamir0762-arch/anysystem">Source code</a>
+  </footer>
 
   <!-- Remote session view -->
   <div class="session" id="session" hidden>
