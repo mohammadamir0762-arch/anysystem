@@ -102,14 +102,20 @@ The viewer's toolbar shows `direct` or `relayed`, so you can see which path a se
 
 To ship an agent that's already pointed at your server, copy `agent/config.example.json` to `agent/config.json` and put your server address in it. It's bundled into the installers.
 
-Build installers with the included GitHub Actions workflow:
+Publish installers by pushing a version tag:
 
-1. Push this folder to a GitHub repository, including `agent/config.json` if you made one.
-2. Open **Actions → Build agent → Run workflow**.
-3. Download from the run's **Artifacts**:
-   - Windows: `.exe` installer and a portable `.exe` that needs no install
-   - macOS: `.dmg` for Apple Silicon and for Intel
-   - Linux: `.AppImage`
+```bash
+git tag v0.1.1 && git push origin v0.1.1
+```
+
+The GitHub Actions workflow then builds everything and attaches it to a GitHub Release:
+- Windows: `AnySystem-Agent-Setup.exe`, plus `AnySystem-Agent-Portable.exe`, which needs no install
+- macOS: `AnySystem-Agent-mac-arm64.dmg` (Apple chip) and `AnySystem-Agent-mac-x64.dmg` (Intel)
+- Linux: `AnySystem-Agent-linux.AppImage`
+
+The website's **Download** button links to the latest release and picks the right file for the visitor's computer. A new person just opens the website on the computer they want to share, clicks Download, and opens the app.
+
+You can also start a build without publishing via **Actions → Build agent → Run workflow**; the files then appear under the run's Artifacts.
 
 You can also build locally for your own OS with `npm --prefix agent run dist`.
 

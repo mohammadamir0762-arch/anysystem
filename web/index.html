@@ -51,8 +51,26 @@
     <section class="card">
       <h2>Let someone connect to this device</h2>
       <div class="option">
-        <h3>Full control: install the agent</h3>
-        <p class="muted">Run the AnySystem agent on the Windows, macOS or Linux computer you want to reach. It shows an ID and password, asks before anyone connects, and lets them use the mouse and keyboard.</p>
+        <h3>Full control: download the app</h3>
+        <p class="muted">Download and open AnySystem on the computer you want to reach. It shows an ID and password, asks before anyone connects, and lets them use the mouse and keyboard.</p>
+        <a class="btn primary" id="dl-primary" href="https://github.com/mohammadamir0762-arch/anysystem/releases/latest">Download AnySystem</a>
+        <p class="muted small" id="dl-phone-note" hidden>Phones can't be controlled remotely. Open this page on the computer you want to reach to download the app.</p>
+        <p class="muted small downloads">
+          All versions:
+          <a href="https://github.com/mohammadamir0762-arch/anysystem/releases/latest/download/AnySystem-Agent-Setup.exe">Windows</a> ·
+          <a href="https://github.com/mohammadamir0762-arch/anysystem/releases/latest/download/AnySystem-Agent-Portable.exe">Windows (no install)</a> ·
+          <a href="https://github.com/mohammadamir0762-arch/anysystem/releases/latest/download/AnySystem-Agent-mac-arm64.dmg">Mac (Apple chip)</a> ·
+          <a href="https://github.com/mohammadamir0762-arch/anysystem/releases/latest/download/AnySystem-Agent-mac-x64.dmg">Mac (Intel)</a> ·
+          <a href="https://github.com/mohammadamir0762-arch/anysystem/releases/latest/download/AnySystem-Agent-linux.AppImage">Linux</a>
+        </p>
+        <details class="first-run">
+          <summary>First time opening it?</summary>
+          <ul>
+            <li><strong>Windows:</strong> if "Windows protected your PC" appears, click <em>More info → Run anyway</em>.</li>
+            <li><strong>Mac:</strong> open the .dmg and drag AnySystem Agent into Applications, then open it. If macOS says it can't verify the app, go to <em>System Settings → Privacy &amp; Security</em> and click <em>Open Anyway</em>. Then allow <em>Screen Recording</em> and <em>Accessibility</em> when the app asks, and reopen it.</li>
+            <li><strong>Linux:</strong> make the .AppImage executable (right-click → Properties → Allow executing) and open it.</li>
+          </ul>
+        </details>
       </div>
       <div class="option">
         <h3>View only: share from this browser</h3>

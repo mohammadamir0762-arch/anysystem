@@ -288,6 +288,11 @@ details.card[open] summary { margin-bottom: 12px; }
 }
 .recent .mono { font-weight: 600; }
 
+.downloads { margin: 10px 0 0; line-height: 1.9; }
+.first-run { margin-top: 8px; font-size: 13px; }
+.first-run summary { cursor: pointer; font-weight: 600; color: var(--muted); }
+.first-run ul { margin: 8px 0 0; padding-left: 18px; color: var(--muted); display: grid; gap: 6px; }
+
 .option { padding: 14px 0; border-top: 1px solid var(--border); }
 .option:first-of-type { border-top: 0; padding-top: 4px; }
 .option h3 { margin: 0 0 4px; font-size: 15px; }

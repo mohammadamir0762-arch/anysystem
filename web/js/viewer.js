@@ -805,6 +805,36 @@ document.addEventListener('webkitfullscreenchange', onFullscreenChange);
 // Boot
 // ---------------------------------------------------------------------------
 
+// Point the main Download button at the right installer for this computer.
+async function setupDownloadButton() {
+  const base = 'https://github.com/mohammadamir0762-arch/anysystem/releases/latest/download/';
+  const btn = $('#dl-primary');
+  const set = (file, label) => {
+    btn.href = base + file;
+    btn.textContent = label;
+  };
+  if (PLATFORM === 'windows') set('AnySystem-Agent-Setup.exe', 'Download for Windows');
+  else if (PLATFORM === 'linux') set('AnySystem-Agent-linux.AppImage', 'Download for Linux');
+  else if (PLATFORM === 'mac') {
+    // Browsers report Intel even on Apple-chip Macs; ask Chromium for the real
+    // architecture when possible, otherwise assume Apple chip (all Macs since 2020).
+    let intel = false;
+    try {
+      const ua = navigator.userAgentData && (await navigator.userAgentData.getHighEntropyValues(['architecture']));
+      intel = !!ua && ua.architecture === 'x86';
+    } catch {
+      /* not available (Safari/Firefox) */
+    }
+    if (intel) set('AnySystem-Agent-mac-x64.dmg', 'Download for Mac (Intel)');
+    else set('AnySystem-Agent-mac-arm64.dmg', 'Download for Mac (Apple chip)');
+  } else {
+    // Phones and tablets can't be controlled; keep the version list visible.
+    btn.hidden = true;
+    $('#dl-phone-note').hidden = false;
+  }
+}
+setupDownloadButton();
+
 if (!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia)) {
   // Phones/tablets can't share their screen from a browser: don't offer it.
   $('#share-link').hidden = true;

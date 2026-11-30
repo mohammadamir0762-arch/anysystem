@@ -1,12 +1,17 @@
 # Builds the AnySystem Agent installers for Windows, macOS and Linux.
-# Run it from the Actions tab ("Run workflow") or by pushing a tag like v0.1.0.
-# Download the results from the run's "Artifacts" section.
+#
+# - Push a tag like v0.1.0  -> builds and publishes a GitHub Release.
+#   The website's Download buttons always point at the latest release.
+# - "Run workflow" in the Actions tab -> builds only (files under Artifacts).
 name: Build agent
 
 on:
   workflow_dispatch:
   push:
     tags: ['v*']
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -19,9 +24,9 @@ jobs:
       run:
         working-directory: agent
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: 22
           cache: npm
@@ -31,12 +36,12 @@ jobs:
 
       - run: npm test
 
-      - name: Build installers (unsigned)
+      # macOS builds are ad-hoc signed (no Apple developer account needed);
+      # Windows/Linux builds are unsigned.
+      - name: Build installers
         run: npm run dist -- --publish never
-        env:
-          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: anysystem-agent-${{ runner.os }}
           if-no-files-found: error
@@ -44,3 +49,28 @@ jobs:
             agent/dist/*.exe
             agent/dist/*.dmg
             agent/dist/*.AppImage
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          path: release-files
+          merge-multiple: true
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -la release-files
+          gh release create "$GITHUB_REF_NAME" release-files/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "AnySystem Agent $GITHUB_REF_NAME" \
+            --notes "Install this on the computer you want to control, open it, and share its ID and password.
+
+          - Windows: AnySystem-Agent-Setup.exe (or AnySystem-Agent-Portable.exe, no install needed)
+          - Mac with Apple chip (M1/M2/M3/M4): AnySystem-Agent-mac-arm64.dmg
+          - Mac with Intel chip: AnySystem-Agent-mac-x64.dmg
+          - Linux: AnySystem-Agent-linux.AppImage"

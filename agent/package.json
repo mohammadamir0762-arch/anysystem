@@ -44,7 +44,10 @@
             "x64"
           ]
         }
-      ]
+      ],
+      "identity": "-",
+      "hardenedRuntime": false,
+      "artifactName": "AnySystem-Agent-mac-${arch}.${ext}"
     },
     "win": {
       "target": [
@@ -64,12 +67,21 @@
     },
     "linux": {
       "target": [
-        "AppImage"
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        }
       ],
-      "category": "Utility"
+      "category": "Utility",
+      "artifactName": "AnySystem-Agent-linux.${ext}"
     },
     "portable": {
-      "artifactName": "${productName}-${version}-portable.${ext}"
+      "artifactName": "AnySystem-Agent-Portable.${ext}"
+    },
+    "nsis": {
+      "artifactName": "AnySystem-Agent-Setup.${ext}"
     }
   },
   "dependencies": {
