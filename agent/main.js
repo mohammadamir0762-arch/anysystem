@@ -33,6 +33,15 @@ const APP_ORIGIN = 'app://anysystem';
 const HOST_PAGE = `${APP_ORIGIN}/host.html`;
 const VIEWER_PAGE = `${APP_ORIGIN}/index.html`;
 
+// Keep streaming at full speed while the window is minimised or covered.
+// By default Chromium treats a minimised/hidden window as "in the background":
+// it lowers the renderer's process priority (on Windows) and throttles it, and
+// the screen video then drops to a couple of frames per second.
+app.commandLine.appendSwitch('disable-renderer-backgrounding');
+app.commandLine.appendSwitch('disable-background-timer-throttling');
+app.commandLine.appendSwitch('disable-backgrounding-occluded-windows');
+app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
+
 protocol.registerSchemesAsPrivileged([
   { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true } },
 ]);
