@@ -6,7 +6,7 @@
 import { Signal, defaultServerUrl } from './signal.js';
 import { Peer } from './rtc.js';
 import {
-  $, formatId, randomPassword, randomToken, store, sessionStore, copyText, formatDuration, localPlatform, platformFromNode,
+  $, formatId, normalizeId, randomPassword, randomToken, store, sessionStore, copyText, formatDuration, localPlatform, platformFromNode,
 } from './util.js';
 
 const agent = window.agent || null;
@@ -428,6 +428,8 @@ function setupAgentUi() {
     startSignal();
   });
 
+  setupRemoteCard();
+
   $('#perm-screen-btn').addEventListener('click', () => agent.openPermissionSettings('screen'));
   $('#perm-access-btn').addEventListener('click', () => agent.openPermissionSettings('accessibility'));
 
@@ -443,6 +445,39 @@ function setupAgentUi() {
   };
   checkPermissions();
   setInterval(checkPermissions, 3000);
+}
+
+/** "Control another device": opens a viewer window connected to that ID. */
+function setupRemoteCard() {
+  const card = $('#remote-card');
+  const idInput = $('#remote-id');
+  const passInput = $('#remote-password');
+  const error = $('#remote-error');
+  const showError = (text) => {
+    error.textContent = text;
+    error.hidden = !text;
+  };
+  card.hidden = false;
+
+  idInput.addEventListener('input', () => {
+    idInput.value = formatId(normalizeId(idInput.value).slice(0, 9));
+  });
+
+  $('#remote-form').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const id = normalizeId(idInput.value);
+    if (id.length !== 9) return showError('IDs have 9 digits.');
+    if (id === state.id) return showError("That's this device's own ID. Enter the other device's ID.");
+    const password = passInput.value.trim();
+    if (!password) return showError('Enter the password.');
+    showError('');
+    try {
+      await agent.openViewer({ id, password, server: store.get(KEYS.server, config.defaultServer) });
+      passInput.value = '';
+    } catch {
+      showError("Couldn't open the connection window.");
+    }
+  });
 }
 
 // ---------------------------------------------------------------------------

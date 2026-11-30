@@ -7,6 +7,9 @@ import { $, formatId, normalizeId, store, localPlatform, copyText } from './util
 
 const KEYS = { name: 'anysystem.viewer.name', recent: 'anysystem.viewer.recent' };
 const PLATFORM = localPlatform();
+// Present when this page runs in a viewer window of the desktop agent.
+const IN_APP = window.anysystemViewer || null;
+let serverUrl = defaultServerUrl();
 const IS_TOUCH = window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
 
 const el = {
@@ -176,7 +179,7 @@ function connect(targetId, password, name) {
 
   const c = {
     targetId,
-    sig: new Signal(defaultServerUrl()),
+    sig: new Signal(serverUrl),
     sid: null,
     peer: null,
     dc: null,
@@ -866,3 +869,15 @@ if (hashId && /^\d{9}$/.test(hashId)) {
   el.remotePassword.focus();
 }
 renderRecent();
+
+if (IN_APP) {
+  // The agent window already covers sharing this computer.
+  $('#share-card').hidden = true;
+  el.hero.hidden = true;
+  IN_APP.launch().then((l) => {
+    if (!l) return;
+    serverUrl = l.server;
+    el.remoteId.value = formatId(l.id);
+    connect(l.id, l.password, el.viewerName.value.trim());
+  });
+}

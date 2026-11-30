@@ -30,6 +30,8 @@ const IS_MAC = process.platform === 'darwin';
 const WEB_DIR = app.isPackaged ? path.join(process.resourcesPath, 'web') : path.join(__dirname, '..', 'web');
 const DEFAULT_SERVER = process.env.ANYSYSTEM_SERVER || bundledConfig().server || 'ws://localhost:8080/ws';
 const APP_ORIGIN = 'app://anysystem';
+const HOST_PAGE = `${APP_ORIGIN}/host.html`;
+const VIEWER_PAGE = `${APP_ORIGIN}/index.html`;
 
 protocol.registerSchemesAsPrivileged([
   { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true } },
@@ -40,6 +42,8 @@ let input = null;
 let inputError = null;
 let sessionActive = false;
 let sleepBlocker = null;
+/** Viewer windows waiting to read what to connect to: webContents id -> {id, password, server}. */
+const viewerLaunches = new Map();
 
 function loadInput() {
   if (input || inputError) return input;
@@ -50,6 +54,13 @@ function loadInput() {
     console.error('[agent] could not load robotjs, remote control disabled:', err.message);
   }
   return input;
+}
+
+/** True for the host window's top frame (the only place allowed to capture the screen). */
+function isHostFrame(frame) {
+  if (!win || !frame) return false;
+  const main = win.webContents.mainFrame;
+  return frame.processId === main.processId && frame.routingId === main.routingId;
 }
 
 function fromOurWindow(event) {
@@ -136,15 +147,8 @@ function createWindow() {
     },
   });
 
-  win.loadURL(`${APP_ORIGIN}/host.html`);
-
-  win.webContents.setWindowOpenHandler(({ url }) => {
-    if (/^https?:\/\//i.test(url)) shell.openExternal(url);
-    return { action: 'deny' };
-  });
-  win.webContents.on('will-navigate', (event, url) => {
-    if (!url.startsWith(`${APP_ORIGIN}/host.html`)) event.preventDefault();
-  });
+  win.loadURL(HOST_PAGE);
+  lockNavigation(win, HOST_PAGE);
   win.on('focus', () => win && win.flashFrame(false));
   win.on('close', (event) => {
     if (!sessionActive) return;
@@ -160,7 +164,51 @@ function createWindow() {
   });
   win.on('closed', () => {
     win = null;
+    app.quit(); // also closes any "control another device" windows
   });
+}
+
+/** Keep a window on its page; open web links in the normal browser. */
+function lockNavigation(w, page) {
+  w.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https?:\/\//i.test(url)) shell.openExternal(url);
+    return { action: 'deny' };
+  });
+  w.webContents.on('will-navigate', (event, url) => {
+    if (!url.startsWith(page)) event.preventDefault();
+  });
+}
+
+/** "Control another device": a window running the web viewer, connected to `id`. */
+function openViewer(opts) {
+  const id = String((opts && opts.id) || '');
+  const password = String((opts && opts.password) || '');
+  const server = String((opts && opts.server) || '');
+  if (!/^\d{9}$/.test(id) || !password || password.length > 64 || !/^wss?:\/\//i.test(server)) {
+    throw new Error('invalid connection details');
+  }
+  const area = screen.getPrimaryDisplay().workAreaSize;
+  const viewer = new BrowserWindow({
+    width: Math.min(1280, Math.round(area.width * 0.9)),
+    height: Math.min(820, Math.round(area.height * 0.9)),
+    minWidth: 480,
+    minHeight: 360,
+    title: 'AnySystem',
+    backgroundColor: '#000000',
+    autoHideMenuBar: true,
+    webPreferences: {
+      preload: path.join(__dirname, 'viewer-preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+      spellcheck: false,
+    },
+  });
+  const wcId = viewer.webContents.id;
+  viewerLaunches.set(wcId, { id, password, server });
+  viewer.on('closed', () => viewerLaunches.delete(wcId));
+  lockNavigation(viewer, VIEWER_PAGE);
+  viewer.loadURL(VIEWER_PAGE);
 }
 
 // ---------------------------------------------------------------------------
@@ -190,18 +238,27 @@ if (!app.requestSingleInstanceLock()) {
 
     const ses = session.defaultSession;
 
-    // Only what the page needs: screen capture and clipboard writes (Copy buttons).
-    const ALLOWED = new Set(['display-capture', 'media', 'clipboard-sanitized-write']);
+    // Only what the pages need. Screen capture: the host window only.
+    // Viewer windows: full screen + keyboard lock (so shortcuts reach the remote
+    // computer). Both: clipboard writes for the Copy buttons.
+    const ALLOWED = {
+      'display-capture': HOST_PAGE,
+      media: HOST_PAGE,
+      'clipboard-sanitized-write': APP_ORIGIN,
+      fullscreen: VIEWER_PAGE,
+      keyboardLock: VIEWER_PAGE,
+    };
     ses.setPermissionRequestHandler((wc, permission, callback, details) => {
-      callback(ALLOWED.has(permission) && (details.requestingUrl || '').startsWith(APP_ORIGIN));
+      const prefix = ALLOWED[permission];
+      callback(!!prefix && String(details.requestingUrl || '').startsWith(prefix));
     });
-    ses.setPermissionCheckHandler((wc, permission, origin) => ALLOWED.has(permission) && String(origin).startsWith(APP_ORIGIN));
+    ses.setPermissionCheckHandler((wc, permission, origin) => !!ALLOWED[permission] && String(origin).startsWith(APP_ORIGIN));
 
-    // getDisplayMedia() in the page shares the primary screen without a picker:
-    // the owner already chose to share by clicking Accept.
+    // getDisplayMedia() in the host page shares the primary screen without a
+    // picker: the owner already chose to share by clicking Accept.
     // callback(null) denies the request; getDisplayMedia() then rejects in the page.
     ses.setDisplayMediaRequestHandler((request, callback) => {
-      if (!request.frame || !String(request.frame.url).startsWith(APP_ORIGIN)) return callback(null);
+      if (!isHostFrame(request.frame)) return callback(null);
       desktopCapturer
         .getSources({ types: ['screen'], thumbnailSize: { width: 0, height: 0 } })
         .then((sources) => {
@@ -234,6 +291,16 @@ if (!app.requestSingleInstanceLock()) {
     });
     ipcMain.on('agent:attention', (event) => {
       if (fromOurWindow(event)) attention();
+    });
+    ipcMain.handle('agent:open-viewer', (event, opts) => {
+      if (fromOurWindow(event)) openViewer(opts);
+    });
+    // Each viewer window reads its connection details once.
+    ipcMain.handle('viewer:launch', (event) => {
+      if (event.senderFrame !== event.sender.mainFrame) return null;
+      const data = viewerLaunches.get(event.sender.id) || null;
+      viewerLaunches.delete(event.sender.id);
+      return data;
     });
 
     loadInput();

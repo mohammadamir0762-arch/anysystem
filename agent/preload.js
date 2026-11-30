@@ -13,5 +13,6 @@ contextBridge.exposeInMainWorld(
     setSession: (active) => ipcRenderer.send('agent:session', !!active),
     input: (msg) => ipcRenderer.send('agent:input', msg),
     attention: () => ipcRenderer.send('agent:attention'),
+    openViewer: (opts) => ipcRenderer.invoke('agent:open-viewer', opts),
   }),
 );

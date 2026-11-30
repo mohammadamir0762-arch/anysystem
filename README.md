@@ -22,11 +22,12 @@ It works from any browser, including phones.
 - **web/**: the web app.
   - `index.html` connects to a device.
   - `host.html` shares a screen. In a normal browser this is view only; inside the agent it allows full control.
-- **agent/**: Electron desktop app for Windows, macOS and Linux. It streams the screen and applies remote mouse and keyboard input using [robotjs](https://github.com/jitsi/robotjs).
+- **agent/**: Electron desktop app for Windows, macOS and Linux. It streams the screen and applies remote mouse and keyboard input using [robotjs](https://github.com/jitsi/robotjs). Its **Control another device** box opens the web viewer in a separate window. That window can't capture the screen or send input to this computer.
 
 ## Features
 
 - 9-digit device ID plus a random per-session password, with a host-side **Accept / Decline** prompt for every connection
+- Works both ways from the desktop app, like AnyDesk: it shares this computer, and its **Control another device** box opens a window showing another computer or Android phone. The website does the same from any browser, with nothing installed.
 - Live screen view (WebRTC, up to 30 fps), with connection stats: resolution, fps, latency, direct or relayed
 - Mouse: move, click, right-click, drag, double-click (including macOS), scroll
 - Keyboard: all keys and shortcuts. ⌘ and Ctrl are swapped automatically between Mac and Windows/Linux, so copy/paste feels native.
