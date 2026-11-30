@@ -8,10 +8,10 @@
   "scripts": {
     "start": "electron .",
     "prepare-web": "node scripts/copy-web.js",
-    "dist": "npm run prepare-web && electron-builder",
-    "dist:mac": "npm run prepare-web && electron-builder --mac",
-    "dist:win": "npm run prepare-web && electron-builder --win",
-    "dist:linux": "npm run prepare-web && electron-builder --linux",
+    "dist": "npm run prepare-web && electron-builder --publish never && node scripts/compress-dmg.js",
+    "dist:mac": "npm run prepare-web && electron-builder --mac --publish never && node scripts/compress-dmg.js",
+    "dist:win": "npm run prepare-web && electron-builder --win --publish never",
+    "dist:linux": "npm run prepare-web && electron-builder --linux --publish never",
     "test": "node --test"
   },
   "build": {
@@ -23,7 +23,9 @@
       "preload.js",
       "input.js",
       "config.json",
-      "package.json"
+      "package.json",
+      "!node_modules/@jitsi/robotjs/{src,test}/**",
+      "!node_modules/@jitsi/robotjs/{binding.gyp,CHANGELOG.md,README.md,index.d.ts}"
     ],
     "extraResources": [
       {
@@ -47,7 +49,10 @@
       ],
       "identity": "-",
       "hardenedRuntime": false,
-      "artifactName": "AnySystem-Agent-mac-${arch}.${ext}"
+      "artifactName": "AnySystem-Agent-mac-${arch}.${ext}",
+      "files": [
+        "!node_modules/@jitsi/robotjs/prebuilds/{linux,win32}-*/**"
+      ]
     },
     "win": {
       "target": [
@@ -63,6 +68,10 @@
             "x64"
           ]
         }
+      ],
+      "files": [
+        "!node_modules/@jitsi/robotjs/prebuilds/{linux,darwin}-*/**",
+        "!node_modules/@jitsi/robotjs/prebuilds/win32-{arm64,ia32}/**"
       ]
     },
     "linux": {
@@ -75,14 +84,22 @@
         }
       ],
       "category": "Utility",
-      "artifactName": "AnySystem-Agent-linux.${ext}"
+      "artifactName": "AnySystem-Agent-linux.${ext}",
+      "files": [
+        "!node_modules/@jitsi/robotjs/prebuilds/{win32,darwin}-*/**",
+        "!node_modules/@jitsi/robotjs/prebuilds/linux-arm64/**"
+      ]
     },
     "portable": {
       "artifactName": "AnySystem-Agent-Portable.${ext}"
     },
     "nsis": {
       "artifactName": "AnySystem-Agent-Setup.${ext}"
-    }
+    },
+    "electronLanguages": [
+      "en"
+    ],
+    "compression": "maximum"
   },
   "dependencies": {
     "@jitsi/robotjs": "0.6.24"

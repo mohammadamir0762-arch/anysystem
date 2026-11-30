@@ -39,7 +39,7 @@ jobs:
       # macOS builds are ad-hoc signed (no Apple developer account needed);
       # Windows/Linux builds are unsigned.
       - name: Build installers
-        run: npm run dist -- --publish never
+        run: npm run dist
 
       - uses: actions/upload-artifact@v6
         with:
