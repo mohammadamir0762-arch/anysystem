@@ -459,6 +459,7 @@ if (agent) {
 if (!agent && !(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia)) {
   el.unsupported.hidden = false;
   el.idCard.hidden = true;
+  el.modeBadge.hidden = true;
 } else {
   render();
   startSignal();

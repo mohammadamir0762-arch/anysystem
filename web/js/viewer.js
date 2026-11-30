@@ -805,6 +805,12 @@ document.addEventListener('webkitfullscreenchange', onFullscreenChange);
 // Boot
 // ---------------------------------------------------------------------------
 
+if (!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia)) {
+  // Phones/tablets can't share their screen from a browser: don't offer it.
+  $('#share-link').hidden = true;
+  $('#share-unsupported').hidden = false;
+}
+
 el.viewerName.value = store.get(KEYS.name, '') || '';
 const hashId = new URLSearchParams(location.hash.slice(1)).get('id') || new URLSearchParams(location.search).get('id');
 if (hashId && /^\d{9}$/.test(hashId)) {
