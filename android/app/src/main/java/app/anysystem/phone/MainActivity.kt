@@ -84,6 +84,7 @@ class MainActivity : Activity() {
             toast(this, "New password created. The old one no longer works.")
         }
         findViewById<Button>(R.id.inviteBtn).setOnClickListener { copyInvite() }
+        findViewById<Button>(R.id.connectRemoteBtn).setOnClickListener { connectToRemote() }
         findViewById<Button>(R.id.endBtn).setOnClickListener { HostService.instance?.endSession("Session ended.", notify = true) }
         controlSwitch.setOnCheckedChangeListener { _, checked ->
             val s = HostService.instance ?: return@setOnCheckedChangeListener
@@ -239,6 +240,25 @@ class MainActivity : Activity() {
         }
         dialogSid = null
         render()
+    }
+
+    /** "Control another device": opens the viewer for the entered ID. */
+    private fun connectToRemote() {
+        val idInput = findViewById<EditText>(R.id.remoteIdInput)
+        val passInput = findViewById<EditText>(R.id.remotePasswordInput)
+        val id = idInput.text.toString().filter { it.isDigit() }
+        val password = passInput.text.toString().trim()
+        when {
+            id.length != 9 -> return toast(this, "IDs have 9 digits.")
+            id == HostService.instance?.hostId -> return toast(this, "That's this phone's own ID. Enter the other device's ID.")
+            password.isEmpty() -> return toast(this, "Enter the password.")
+        }
+        passInput.setText("")
+        startActivity(
+            Intent(this, ViewerActivity::class.java)
+                .putExtra(ViewerActivity.EXTRA_ID, id)
+                .putExtra(ViewerActivity.EXTRA_PASSWORD, password),
+        )
     }
 
     private fun copyInvite() {

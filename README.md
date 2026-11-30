@@ -166,6 +166,7 @@ Your friend then:
 | Control a computer **from** a phone (Android/iPhone browser) | ✅ Yes: touch gestures and an on-screen keyboard |
 | Share a computer's screen view-only from a desktop browser | ✅ Yes: `host.html`, no install |
 | View and control an **Android phone** | ✅ Yes: install the AnySystem Android app (~6 MB) |
+| Control another device **from** the Android app | ✅ Yes: its **Control another device** box (or the website in any browser) |
 | Control an **iPhone/iPad** | ❌ Apple doesn't allow any app to do this |
 
 ### Android app (`android/`)
@@ -173,6 +174,7 @@ Your friend then:
 A small native app: Kotlin, Android's built-in UI, WebRTC and OkHttp. It doesn't use AndroidX or other support libraries.
 - **Screen sharing:** Android's `MediaProjection` (Android asks the phone's owner to confirm every session).
 - **Taps, swipes and typing:** an `AccessibilityService` that the owner switches on once in Settings. Without it, sessions are view only.
+- **Controlling other devices:** the app's **Control another device** box opens the website's viewer in a WebView, with the same touch gestures and keyboard. The page can only read the ID and password it was opened with, once.
 - **Size:** the APK includes only the 64-bit ARM build (every phone from about 2017 on), so it's about 6 MB. Almost all of that is WebRTC.
 
 When you control an Android phone from the website:

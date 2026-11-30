@@ -28,6 +28,13 @@
             </intent-filter>
         </activity>
 
+        <!-- "Control another device": the web viewer in a WebView. -->
+        <activity
+            android:name=".ViewerActivity"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
         <!-- Keeps the connection to the server and runs the screen-sharing session. -->
         <service
             android:name=".HostService"

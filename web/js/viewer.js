@@ -7,8 +7,13 @@ import { $, formatId, normalizeId, store, localPlatform, copyText } from './util
 
 const KEYS = { name: 'anysystem.viewer.name', recent: 'anysystem.viewer.recent' };
 const PLATFORM = localPlatform();
-// Present when this page runs in a viewer window of the desktop agent.
-const IN_APP = window.anysystemViewer || null;
+// Present when this page runs inside the desktop agent's viewer window or the
+// Android app's "Control another device" screen; they pass the ID to connect to.
+const ANDROID_APP = window.AnySystemAndroid || null;
+const IN_APP =
+  window.anysystemViewer ||
+  (ANDROID_APP && { launch: async () => JSON.parse(ANDROID_APP.launch() || 'null') }) ||
+  null;
 let serverUrl = defaultServerUrl();
 // Add ?relay=1 to the address to force the TURN relay (to test that it works).
 const RELAY_ONLY = new URLSearchParams(location.search).get('relay') === '1';
@@ -132,7 +137,8 @@ function showSession(id) {
   el.viewOnly.hidden = true;
   el.androidNav.hidden = true;
   el.kbdBtn.hidden = !IS_TOUCH;
-  el.fsBtn.hidden = !(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+  // The Android app's viewer screen is already full size.
+  el.fsBtn.hidden = !!ANDROID_APP || !(document.fullscreenEnabled || document.webkitFullscreenEnabled);
   document.title = `${formatId(id)} · AnySystem`;
 }
 
