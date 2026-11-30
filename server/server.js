@@ -42,36 +42,54 @@ function splitList(value) {
   return (value || '').split(',').map((s) => s.trim()).filter(Boolean);
 }
 
-// Cloudflare Realtime TURN (free up to 1,000 GB/month): set
-// CLOUDFLARE_TURN_KEY_ID and CLOUDFLARE_TURN_API_TOKEN. The server asks
-// Cloudflare for short-lived TURN passwords; the API token never leaves it.
-const CF_TURN_TTL_S = 24 * 3600; // how long handed-out TURN passwords work
-const CF_CACHE_MS = 10 * 60 * 1000; // reuse a fetched set this long
-const CF_RETRY_MS = 30 * 1000; // after a failed fetch, wait this long
-let cfCache = { key: '', list: null, until: 0, pending: null };
+// Hosted TURN relays. The server fetches relay passwords from the provider's
+// API and hands them out; the API key/token itself never leaves the server.
+//  - Metered Open Relay (free 20 GB/month, no card, hard cap): METERED_TURN_URL =
+//    https://<your-app>.metered.live/api/v1/turn/credentials?apiKey=<key>
+//  - Cloudflare Realtime TURN (free 1,000 GB/month, needs a card on file):
+//    CLOUDFLARE_TURN_KEY_ID + CLOUDFLARE_TURN_API_TOKEN (passwords expire in 24 h)
+const TURN_API_TTL_S = 24 * 3600; // Cloudflare: how long handed-out passwords work
+const TURN_API_CACHE_MS = 10 * 60 * 1000; // reuse a fetched set this long
+const TURN_API_RETRY_MS = 30 * 1000; // after a failed fetch, wait this long
+let turnCache = { key: '', list: null, until: 0, pending: null };
 
-async function cloudflareIceServers() {
-  const keyId = process.env.CLOUDFLARE_TURN_KEY_ID;
-  const token = process.env.CLOUDFLARE_TURN_API_TOKEN;
-  if (!keyId || !token) return [];
-  const base = process.env.CLOUDFLARE_TURN_API_BASE || 'https://rtc.live.cloudflare.com';
-  const key = `${base}|${keyId}`;
-  if (cfCache.key === key) {
-    if (Date.now() < cfCache.until) return cfCache.list || [];
-    if (cfCache.pending) return cfCache.pending;
-  }
-  cfCache = { key, list: null, until: 0, pending: null };
-  cfCache.pending = (async () => {
-    try {
-      const res = await fetch(`${base}/v1/turn/keys/${encodeURIComponent(keyId)}/credentials/generate-ice-servers`, {
+/** Which hosted TURN provider is configured, and how to ask it for passwords. */
+function turnApi() {
+  const cfKeyId = process.env.CLOUDFLARE_TURN_KEY_ID;
+  const cfToken = process.env.CLOUDFLARE_TURN_API_TOKEN;
+  if (cfKeyId && cfToken) {
+    const base = process.env.CLOUDFLARE_TURN_API_BASE || 'https://rtc.live.cloudflare.com';
+    return {
+      name: 'Cloudflare',
+      url: `${base}/v1/turn/keys/${encodeURIComponent(cfKeyId)}/credentials/generate-ice-servers`,
+      init: {
         method: 'POST',
-        headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
-        body: JSON.stringify({ ttl: CF_TURN_TTL_S }),
-        signal: AbortSignal.timeout(5000),
-      });
+        headers: { authorization: `Bearer ${cfToken}`, 'content-type': 'application/json' },
+        body: JSON.stringify({ ttl: TURN_API_TTL_S }),
+      },
+    };
+  }
+  const metered = (process.env.METERED_TURN_URL || '').trim();
+  if (metered) return { name: 'Metered', url: metered, init: { method: 'GET' } };
+  return null;
+}
+
+async function hostedIceServers() {
+  const api = turnApi();
+  if (!api) return [];
+  if (turnCache.key === api.url) {
+    if (Date.now() < turnCache.until) return turnCache.list || [];
+    if (turnCache.pending) return turnCache.pending;
+  }
+  const key = api.url;
+  turnCache = { key, list: null, until: 0, pending: null };
+  turnCache.pending = (async () => {
+    try {
+      const res = await fetch(api.url, { ...api.init, signal: AbortSignal.timeout(5000) });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
-      const raw = Array.isArray(data.iceServers) ? data.iceServers : [data.iceServers];
+      // Metered returns a plain array, Cloudflare {iceServers: [...]}.
+      const raw = Array.isArray(data) ? data : [].concat(data && data.iceServers);
       const list = [];
       for (const s of raw) {
         if (!s || !s.urls) continue;
@@ -81,19 +99,19 @@ async function cloudflareIceServers() {
         list.push(s.username ? { urls, username: s.username, credential: s.credential } : { urls });
       }
       if (!list.some((s) => s.username)) throw new Error('no TURN servers in the response');
-      cfCache = { key, list, until: Date.now() + CF_CACHE_MS, pending: null };
+      turnCache = { key, list, until: Date.now() + TURN_API_CACHE_MS, pending: null };
       return list;
     } catch (err) {
-      console.error('[turn] Cloudflare TURN credentials failed:', err.message);
-      cfCache = { key, list: null, until: Date.now() + CF_RETRY_MS, pending: null };
+      console.error(`[turn] ${api.name} TURN credentials failed:`, err.message);
+      turnCache = { key, list: null, until: Date.now() + TURN_API_RETRY_MS, pending: null };
       return [];
     }
   })();
-  return cfCache.pending;
+  return turnCache.pending;
 }
 
 async function iceServers() {
-  return [...staticIceServers(), ...(await cloudflareIceServers())];
+  return [...staticIceServers(), ...(await hostedIceServers())];
 }
 
 function staticIceServers() {
@@ -482,8 +500,9 @@ if (require.main === module) {
     const scheme = server instanceof https.Server ? 'https' : 'http';
     console.log(`AnySystem server listening on ${scheme}://${HOST === '0.0.0.0' ? 'localhost' : HOST}:${port}`);
     console.log(`Serving web app from ${WEB_DIR}`);
-    if (process.env.CLOUDFLARE_TURN_KEY_ID && process.env.CLOUDFLARE_TURN_API_TOKEN) {
-      console.log('TURN relay: Cloudflare');
+    const api = turnApi();
+    if (api) {
+      console.log(`TURN relay: ${api.name}`);
     } else if (splitList(process.env.TURN_URLS).length) {
       console.log('TURN relay: ' + splitList(process.env.TURN_URLS).join(', '));
     } else {

@@ -88,13 +88,19 @@ Or launch the agent with `ANYSYSTEM_SERVER=wss://remote.example.com/ws`.
 
 WebRTC tries a direct connection first. Some networks (mobile data, corporate or hotel Wi-Fi, CGNAT) block that, and the viewer then shows *"Couldn't connect to the device directly"*. A TURN server relays the encrypted traffic in that case. The relay can't read it: video and input stay end-to-end encrypted.
 
-**Easiest: Cloudflare's TURN service.** The first 1,000 GB each month are free. A relayed session uses roughly 0.5 GB per hour; direct connections use none.
+A relayed session uses roughly 0.5 GB per hour; direct connections use none. Pick one hosted relay; the server fetches the relay passwords from it and hands them to both devices for each connection. Your API key never leaves the server.
 
-1. Create a free [Cloudflare](https://dash.cloudflare.com/sign-up) account.
-2. In the dashboard, open **Realtime → TURN Server** and create a TURN key. Copy its **Token ID** and **API token**.
-3. Give them to the server as `CLOUDFLARE_TURN_KEY_ID` and `CLOUDFLARE_TURN_API_TOKEN`. On Render: your service → **Environment** → add both → **Save, rebuild and deploy**.
+**Easiest, no card: Metered Open Relay.** 20 GB a month free, with a hard limit: when it's used up, relaying stops until the next month, and you're never charged.
 
-The server then asks Cloudflare for TURN passwords that expire after 24 hours, and hands them to both devices for each connection. The API token itself never leaves the server.
+1. Sign up at [dashboard.metered.ca/signup](https://dashboard.metered.ca/signup) and create an app.
+2. In the dashboard, open **TURN Server**. Copy the credentials address shown in the code example. It looks like `https://<your-app>.metered.live/api/v1/turn/credentials?apiKey=<key>`.
+3. Give it to the server as `METERED_TURN_URL`. On Render: your service → **Environment** → add it → **Save, rebuild and deploy**.
+
+**More free traffic: Cloudflare's TURN service.** The first 1,000 GB each month are free, but Cloudflare asks for a card, and traffic beyond that is billed.
+
+1. Create a [Cloudflare](https://dash.cloudflare.com/sign-up) account.
+2. Open **Realtime → TURN Server**, create a TURN key, and copy its **Token ID** and **API token**.
+3. Set them as `CLOUDFLARE_TURN_KEY_ID` and `CLOUDFLARE_TURN_API_TOKEN`. The passwords the server hands out expire after 24 hours.
 
 **Or your own relay:** run [coturn](https://github.com/coturn/coturn) on a VPS and start the server with:
 
@@ -206,7 +212,8 @@ Only use this on devices you own, or with the clear permission of the person who
 | `PORT` | `8080` | HTTP(S) port |
 | `HOST` | `0.0.0.0` | Listen address |
 | `STUN_URLS` | Google STUN | Comma-separated STUN URLs, or `none` (LAN only) |
-| `CLOUDFLARE_TURN_KEY_ID`, `CLOUDFLARE_TURN_API_TOKEN` | none | Cloudflare TURN key: short-lived relay passwords for every connection (recommended) |
+| `METERED_TURN_URL` | none | Metered Open Relay credentials address, including `?apiKey=…` (free, no card) |
+| `CLOUDFLARE_TURN_KEY_ID`, `CLOUDFLARE_TURN_API_TOKEN` | none | Cloudflare TURN key: relay passwords that expire after 24 hours |
 | `TURN_URLS` | none | Comma-separated `turn:` / `turns:` URLs (your own TURN server) |
 | `TURN_SECRET` | none | coturn `static-auth-secret` (time-limited credentials) |
 | `TURN_USERNAME`, `TURN_CREDENTIAL` | none | Static TURN credentials (if not using `TURN_SECRET`) |

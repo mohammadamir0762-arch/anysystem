@@ -261,6 +261,36 @@ test('Cloudflare TURN: short-lived passwords in hello and in every connect-reque
   }
 });
 
+test('Metered TURN: relay passwords from METERED_TURN_URL', async () => {
+  let last = null;
+  const api = http.createServer((req, res) => {
+    last = { method: req.method, url: req.url };
+    res.writeHead(200, { 'content-type': 'application/json' });
+    res.end(JSON.stringify([
+      { urls: 'stun:stun.relay.metered.ca:80' },
+      { urls: 'turn:standard.relay.metered.ca:80', username: 'metered-user', credential: 'metered-pass' },
+      { urls: 'turns:standard.relay.metered.ca:443?transport=tcp', username: 'metered-user', credential: 'metered-pass' },
+    ]));
+  });
+  await new Promise((r) => api.listen(0, '127.0.0.1', r));
+  process.env.METERED_TURN_URL = `http://127.0.0.1:${api.address().port}/api/v1/turn/credentials?apiKey=secret-api-key`;
+  const c = client();
+  try {
+    const { iceServers } = await c.next('hello');
+    assert.deepEqual(last, { method: 'GET', url: '/api/v1/turn/credentials?apiKey=secret-api-key' });
+    assert.deepEqual(iceServers, [
+      { urls: ['stun:stun.relay.metered.ca:80'] },
+      { urls: ['turn:standard.relay.metered.ca:80'], username: 'metered-user', credential: 'metered-pass' },
+      { urls: ['turns:standard.relay.metered.ca:443?transport=tcp'], username: 'metered-user', credential: 'metered-pass' },
+    ]);
+    assert.ok(!JSON.stringify(iceServers).includes('secret-api-key'), 'API key must never reach clients');
+  } finally {
+    delete process.env.METERED_TURN_URL;
+    await c.close();
+    api.close();
+  }
+});
+
 test('repeated wrong passwords block the IP', async () => {
   const { h, reg } = await host();
   const v = client();
