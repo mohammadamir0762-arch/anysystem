@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">AnySystem</string>
+    <string name="accessibility_label">AnySystem remote control</string>
+    <string name="accessibility_description">Lets a person you accepted in AnySystem tap, swipe and type on this phone during a session. It only acts while a session is active, and you can end the session at any time.</string>
+</resources>

@@ -5,3 +5,9 @@ agent/build/
 .DS_Store
 *.log
 .env
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+*.jks
+*.keystore

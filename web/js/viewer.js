@@ -25,6 +25,7 @@ const el = {
   title: $('#session-title'),
   viewOnly: $('#view-only'),
   stats: $('#session-stats'),
+  androidNav: $('#android-nav'),
   kbdBtn: $('#kbd-btn'),
   typeBtn: $('#type-btn'),
   fsBtn: $('#fs-btn'),
@@ -124,6 +125,7 @@ function showSession(id) {
   el.title.textContent = formatId(id);
   el.stats.textContent = '';
   el.viewOnly.hidden = true;
+  el.androidNav.hidden = true;
   el.kbdBtn.hidden = !IS_TOUCH;
   el.fsBtn.hidden = !(document.fullscreenEnabled || document.webkitFullscreenEnabled);
   document.title = `${formatId(id)} · AnySystem`;
@@ -308,6 +310,7 @@ function onHostMessage(c, data) {
     el.viewOnly.textContent = msg.agent ? 'View only (control paused)' : 'View only';
     el.kbdBtn.hidden = !IS_TOUCH || !c.control;
     el.typeBtn.hidden = !c.control;
+    el.androidNav.hidden = !(c.control && c.remotePlatform === 'android');
     el.stage.classList.toggle('controlling', c.control);
     if (!firstInfo && wasControl && !c.control) toast('The other person paused remote control.');
     if (!firstInfo && !wasControl && c.control) toast('The other person allowed remote control again.');
@@ -382,6 +385,12 @@ function disconnect() {
 }
 
 el.disconnectBtn.addEventListener('click', disconnect);
+
+// Android phones: Back / Home / Recent apps buttons.
+el.androidNav.addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-nav]');
+  if (btn) sendCtl({ t: 'nav', a: btn.dataset.nav });
+});
 el.overlayBtn.addEventListener('click', () => {
   if (conn) disconnect();
   else leaveSession();
@@ -815,6 +824,7 @@ async function setupDownloadButton() {
   };
   if (PLATFORM === 'windows') set('AnySystem-Agent-Setup.exe', 'Download for Windows');
   else if (PLATFORM === 'linux') set('AnySystem-Agent-linux.AppImage', 'Download for Linux');
+  else if (PLATFORM === 'android') set('AnySystem-Android.apk', 'Download for Android');
   else if (PLATFORM === 'mac') {
     // Browsers report Intel even on Apple-chip Macs; ask Chromium for the real
     // architecture when possible, otherwise assume Apple chip (all Macs since 2020).
@@ -828,7 +838,7 @@ async function setupDownloadButton() {
     if (intel) set('AnySystem-Agent-mac-x64.dmg', 'Download for Mac (Intel)');
     else set('AnySystem-Agent-mac-arm64.dmg', 'Download for Mac (Apple chip)');
   } else {
-    // Phones and tablets can't be controlled; keep the version list visible.
+    // iPhone/iPad can't be controlled; keep the version list visible.
     btn.hidden = true;
     $('#dl-phone-note').hidden = false;
   }

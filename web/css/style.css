@@ -344,6 +344,8 @@ details.card[open] summary { margin-bottom: 12px; }
 .bar-btn[aria-pressed="true"] { background: #1d4ed8; border-color: #1d4ed8; }
 
 .bar-btn .sm { display: none; }
+.android-nav { display: inline-flex; gap: 6px; }
+.android-nav .bar-btn { min-width: 36px; font-size: 15px; line-height: 1; }
 
 @media (max-width: 600px) {
   .session-bar { flex-wrap: nowrap; gap: 6px; }

@@ -460,6 +460,7 @@ if (!agent && !(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia
   el.unsupported.hidden = false;
   el.idCard.hidden = true;
   el.modeBadge.hidden = true;
+  $('#android-app-note').hidden = localPlatform() !== 'android';
 } else {
   render();
   startSignal();

@@ -136,12 +136,39 @@ Your friend then:
 |---|---|
 | Control a computer **from** a phone (Android/iPhone browser) | ✅ Yes: touch gestures and an on-screen keyboard |
 | Share a computer's screen view-only from a desktop browser | ✅ Yes: `host.html`, no install |
-| View or control a **phone's** screen | ❌ Not yet: needs a native app (see below) |
+| View and control an **Android phone** | ✅ Yes: install the AnySystem Android app (~6 MB) |
+| Control an **iPhone/iPad** | ❌ Apple doesn't allow any app to do this |
 
-Mobile browsers don't let websites capture the screen or inject touches, so a phone can't be the *host* from a web page:
+### Android app (`android/`)
 
-- **Android** can be done with a native app that uses `MediaProjection` (screen capture) and an `AccessibilityService` (to perform taps and swipes). It's the natural next step for this project.
-- **iPhone/iPad** can share the screen (ReplayKit broadcast) in a native app. iOS doesn't allow any app to control the phone remotely, so iPhones could only ever be view only.
+A small native app: Kotlin, Android's built-in UI, WebRTC and OkHttp. It doesn't use AndroidX or other support libraries.
+- **Screen sharing:** Android's `MediaProjection` (Android asks the phone's owner to confirm every session).
+- **Taps, swipes and typing:** an `AccessibilityService` that the owner switches on once in Settings. Without it, sessions are view only.
+- **Size:** the APK includes only the 64-bit ARM build (every phone from about 2017 on), so it's about 6 MB. Almost all of that is WebRTC.
+
+When you control an Android phone from the website:
+- Click or tap to tap.
+- Drag to swipe.
+- Right-click or long-press to long-press.
+- Scroll to scroll.
+- Use the ◁ ○ ▢ buttons for Back, Home and Recent apps.
+- Typing goes into the focused text field.
+
+Build it locally (JDK 17+, Android SDK, Gradle 8.10):
+
+```bash
+cd android && gradle assembleRelease   # -> app/build/outputs/apk/release/app-release.apk
+```
+
+To give the APK a stable signature, so phones can install updates over the old version, add two repository secrets:
+- `ANDROID_KEYSTORE_BASE64`: a base64-encoded `.jks` file whose key alias is `anysystem`
+- `ANDROID_KEYSTORE_PASSWORD`: its password
+
+Without these secrets, each release is signed with a throwaway key, and people must uninstall the old version before installing a new one.
+
+### iPhone/iPad
+
+iOS doesn't let any app control the phone remotely; AnyDesk and TeamViewer can only *view* iPhones. To control your own iPhone from your own Mac, use Apple's built-in **iPhone Mirroring** app (macOS 15+ and iOS 18+).
 
 ## Security model
 
