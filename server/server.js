@@ -42,6 +42,11 @@ function splitList(value) {
   return (value || '').split(',').map((s) => s.trim()).filter(Boolean);
 }
 
+/** An env var without stray spaces/newlines (easy to paste into a dashboard by accident). */
+function env(name) {
+  return (process.env[name] || '').trim();
+}
+
 // Hosted TURN relays. The server fetches relay passwords from the provider's
 // API and hands them out; the API key/token itself never leaves the server.
 //  - Metered Open Relay (free 20 GB/month, no card, hard cap): METERED_TURN_URL =
@@ -55,8 +60,8 @@ let turnCache = { key: '', list: null, until: 0, pending: null };
 
 /** Which hosted TURN provider is configured, and how to ask it for passwords. */
 function turnApi() {
-  const cfKeyId = process.env.CLOUDFLARE_TURN_KEY_ID;
-  const cfToken = process.env.CLOUDFLARE_TURN_API_TOKEN;
+  const cfKeyId = env('CLOUDFLARE_TURN_KEY_ID');
+  const cfToken = env('CLOUDFLARE_TURN_API_TOKEN');
   if (cfKeyId && cfToken) {
     const base = process.env.CLOUDFLARE_TURN_API_BASE || 'https://rtc.live.cloudflare.com';
     return {
@@ -69,7 +74,7 @@ function turnApi() {
       },
     };
   }
-  const metered = (process.env.METERED_TURN_URL || '').trim();
+  const metered = env('METERED_TURN_URL');
   if (metered) return { name: 'Metered', url: metered, init: { method: 'GET' } };
   return null;
 }
@@ -137,14 +142,14 @@ function staticIceServers() {
   const list = stun.length ? [{ urls: stun }] : [];
   const turn = turnUrls(process.env.TURN_URLS);
   if (turn.length) {
-    if (process.env.TURN_SECRET) {
+    if (env('TURN_SECRET')) {
       // coturn "use-auth-secret" style time-limited credentials.
       const expiry = Math.floor(Date.now() / 1000) + 12 * 3600;
       const username = `${expiry}:anysystem`;
-      const credential = crypto.createHmac('sha1', process.env.TURN_SECRET).update(username).digest('base64');
+      const credential = crypto.createHmac('sha1', env('TURN_SECRET')).update(username).digest('base64');
       list.push({ urls: turn, username, credential });
     } else {
-      list.push({ urls: turn, username: process.env.TURN_USERNAME || '', credential: process.env.TURN_CREDENTIAL || '' });
+      list.push({ urls: turn, username: env('TURN_USERNAME'), credential: env('TURN_CREDENTIAL') });
     }
   }
   return list;

@@ -293,8 +293,9 @@ test('Metered TURN: relay passwords from METERED_TURN_URL', async () => {
 
 test('TURN_URLS: bare host:port becomes UDP + TCP relay URLs with the static login', async () => {
   process.env.TURN_URLS = 'relay.example.net:3478, turns:relay.example.net:443?transport=tcp';
-  process.env.TURN_USERNAME = 'user1';
-  process.env.TURN_CREDENTIAL = 'pass1';
+  // Pasted into a dashboard with a stray space / trailing newline:
+  process.env.TURN_USERNAME = ' user1';
+  process.env.TURN_CREDENTIAL = 'pass1=\n';
   const c = client();
   try {
     const { iceServers } = await c.next('hello');
@@ -306,7 +307,7 @@ test('TURN_URLS: bare host:port becomes UDP + TCP relay URLs with the static log
           'turns:relay.example.net:443?transport=tcp',
         ],
         username: 'user1',
-        credential: 'pass1',
+        credential: 'pass1=',
       },
     ]);
   } finally {
