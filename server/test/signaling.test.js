@@ -291,6 +291,32 @@ test('Metered TURN: relay passwords from METERED_TURN_URL', async () => {
   }
 });
 
+test('TURN_URLS: bare host:port becomes UDP + TCP relay URLs with the static login', async () => {
+  process.env.TURN_URLS = 'relay.example.net:3478, turns:relay.example.net:443?transport=tcp';
+  process.env.TURN_USERNAME = 'user1';
+  process.env.TURN_CREDENTIAL = 'pass1';
+  const c = client();
+  try {
+    const { iceServers } = await c.next('hello');
+    assert.deepEqual(iceServers, [
+      {
+        urls: [
+          'turn:relay.example.net:3478',
+          'turn:relay.example.net:3478?transport=tcp',
+          'turns:relay.example.net:443?transport=tcp',
+        ],
+        username: 'user1',
+        credential: 'pass1',
+      },
+    ]);
+  } finally {
+    delete process.env.TURN_URLS;
+    delete process.env.TURN_USERNAME;
+    delete process.env.TURN_CREDENTIAL;
+    await c.close();
+  }
+});
+
 test('repeated wrong passwords block the IP', async () => {
   const { h, reg } = await host();
   const v = client();

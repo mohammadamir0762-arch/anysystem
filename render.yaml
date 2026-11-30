@@ -17,7 +17,14 @@ services:
         value: "1"
       # TURN relay for connections between different networks (see README).
       # Set ONE provider's values in the Render dashboard:
-      # Metered (free, no card)…
+      # ExpressTURN (free 1,000 GB/month): the server address, username, password…
+      - key: TURN_URLS
+        sync: false
+      - key: TURN_USERNAME
+        sync: false
+      - key: TURN_CREDENTIAL
+        sync: false
+      # …or Metered (free, no card)…
       - key: METERED_TURN_URL
         sync: false
       # …or Cloudflare (free 1,000 GB, needs a card on file).

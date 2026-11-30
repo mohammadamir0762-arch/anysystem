@@ -114,6 +114,20 @@ async function iceServers() {
   return [...staticIceServers(), ...(await hostedIceServers())];
 }
 
+/**
+ * TURN_URLS entries may be full URLs ("turn:host:3478?transport=tcp") or just
+ * "host:port" as providers show them. A bare "host:port" becomes both UDP and
+ * TCP, so networks that block UDP can still reach the relay.
+ */
+function turnUrls(value) {
+  const out = [];
+  for (const entry of splitList(value)) {
+    if (/^turns?:/i.test(entry)) out.push(entry);
+    else out.push(`turn:${entry}`, `turn:${entry}?transport=tcp`);
+  }
+  return out;
+}
+
 function staticIceServers() {
   // STUN_URLS=none disables STUN (LAN-only use).
   const stun =
@@ -121,7 +135,7 @@ function staticIceServers() {
       ? []
       : splitList(process.env.STUN_URLS || 'stun:stun.l.google.com:19302,stun:stun1.l.google.com:19302');
   const list = stun.length ? [{ urls: stun }] : [];
-  const turn = splitList(process.env.TURN_URLS);
+  const turn = turnUrls(process.env.TURN_URLS);
   if (turn.length) {
     if (process.env.TURN_SECRET) {
       // coturn "use-auth-secret" style time-limited credentials.

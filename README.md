@@ -96,7 +96,13 @@ A relayed session uses roughly 0.5 GB per hour; direct connections use none. Pic
 2. In the dashboard, open **TURN Server**. Copy the credentials address shown in the code example. It looks like `https://<your-app>.metered.live/api/v1/turn/credentials?apiKey=<key>`.
 3. Give it to the server as `METERED_TURN_URL`. On Render: your service → **Environment** → add it → **Save, rebuild and deploy**.
 
-**More free traffic: Cloudflare's TURN service.** The first 1,000 GB each month are free, but Cloudflare asks for a card, and traffic beyond that is billed.
+**Most free traffic: [ExpressTURN](https://www.expressturn.com/).** Its free plan includes 1,000 GB a month.
+
+1. Sign up at expressturn.com and stay on the free plan.
+2. The dashboard shows a TURN server address (like `relay1.expressturn.com:3478`), a username and a password.
+3. On Render, add `TURN_URLS` (the address, exactly as shown), `TURN_USERNAME` and `TURN_CREDENTIAL`, then **Save, rebuild and deploy**. An address without `turn:` in front is used over both UDP and TCP.
+
+**Also free: Cloudflare's TURN service.** The first 1,000 GB each month are free, but Cloudflare asks for a card, and traffic beyond that is billed.
 
 1. Create a [Cloudflare](https://dash.cloudflare.com/sign-up) account.
 2. Open **Realtime → TURN Server**, create a TURN key, and copy its **Token ID** and **API token**.
