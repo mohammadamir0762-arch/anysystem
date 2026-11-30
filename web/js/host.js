@@ -201,7 +201,9 @@ function onConnectRequest(m) {
     respond(m.sid, false, 'busy');
     return;
   }
-  state.pending = { sid: m.sid, name: m.name || 'Someone', cancelled: false };
+  // Fresh STUN/TURN settings for this session (TURN passwords expire).
+  const iceServers = Array.isArray(m.iceServers) && m.iceServers.length ? m.iceServers : state.iceServers;
+  state.pending = { sid: m.sid, name: m.name || 'Someone', iceServers, cancelled: false };
   el.requestName.textContent = state.pending.name;
   el.requestDetail.textContent = agent
     ? 'If you accept, they will see your screen and can use your mouse and keyboard. You can switch control off or end the session at any time.'
@@ -251,8 +253,8 @@ async function acceptRequest(pending) {
   startSession(pending, stream);
 }
 
-async function startSession({ sid, name }, stream) {
-  const peer = new Peer(state.iceServers, (data) => state.signal.send({ type: 'signal', sid, data }));
+async function startSession({ sid, name, iceServers }, stream) {
+  const peer = new Peer(iceServers || state.iceServers, (data) => state.signal.send({ type: 'signal', sid, data }));
   const track = stream.getVideoTracks()[0];
   if ('contentHint' in track) track.contentHint = 'detail';
   const sender = peer.pc.addTrack(track, stream);

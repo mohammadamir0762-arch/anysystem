@@ -1,7 +1,7 @@
 {
   "name": "anysystem-agent",
   "productName": "AnySystem Agent",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "private": true,
   "description": "Desktop agent for AnySystem: share this computer's screen and allow remote control after you accept.",
   "main": "main.js",

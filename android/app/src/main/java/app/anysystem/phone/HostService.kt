@@ -43,7 +43,8 @@ import org.webrtc.VideoSource
 import java.nio.ByteBuffer
 import java.util.concurrent.TimeUnit
 
-data class Pending(val sid: String, val name: String)
+/** A connection request. [iceServers]: fresh STUN/TURN settings for it (TURN passwords expire). */
+data class Pending(val sid: String, val name: String, val iceServers: List<PeerConnection.IceServer> = emptyList())
 data class Session(val sid: String, val name: String, val startedAt: Long, var rtcState: String = "connecting")
 
 /**
@@ -300,7 +301,11 @@ class HostService : Service() {
             respond(sid, false, "busy")
             return
         }
-        val p = Pending(sid, msg.optString("name", "Someone").ifBlank { "Someone" })
+        val p = Pending(
+            sid,
+            msg.optString("name", "Someone").ifBlank { "Someone" },
+            parseIceServers(msg.optJSONArray("iceServers")),
+        )
         pending = p
         showRequestNotification(p)
         changed()
@@ -391,7 +396,7 @@ class HostService : Service() {
         watchRotation()
 
         val track = f.createVideoTrack("screen0", src)
-        val config = PeerConnection.RTCConfiguration(iceServers).apply {
+        val config = PeerConnection.RTCConfiguration(p.iceServers.ifEmpty { iceServers }).apply {
             sdpSemantics = PeerConnection.SdpSemantics.UNIFIED_PLAN
         }
         val conn = f.createPeerConnection(config, PeerObserver(s)) ?: throw IllegalStateException("no peer connection")

@@ -15,8 +15,9 @@ services:
       # Render sits behind a proxy; use X-Forwarded-For for per-IP rate limits.
       - key: TRUST_PROXY
         value: "1"
-      # Optional, for connections between strict networks (see README):
-      # - key: TURN_URLS
-      #   sync: false
-      # - key: TURN_SECRET
-      #   sync: false
+      # TURN relay for connections between different networks (see README):
+      # a free Cloudflare TURN key. Set the values in the Render dashboard.
+      - key: CLOUDFLARE_TURN_KEY_ID
+        sync: false
+      - key: CLOUDFLARE_TURN_API_TOKEN
+        sync: false

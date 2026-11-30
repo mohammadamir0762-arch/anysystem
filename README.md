@@ -86,10 +86,17 @@ Or launch the agent with `ANYSYSTEM_SERVER=wss://remote.example.com/ws`.
 
 ### 3. (Usually needed across networks) add a TURN relay
 
-WebRTC tries a direct connection first. Some networks (mobile data, corporate or hotel Wi-Fi, CGNAT) block that, and the viewer then shows *"Couldn't connect to the device directly"*. A TURN server relays the encrypted traffic in that case.
+WebRTC tries a direct connection first. Some networks (mobile data, corporate or hotel Wi-Fi, CGNAT) block that, and the viewer then shows *"Couldn't connect to the device directly"*. A TURN server relays the encrypted traffic in that case. The relay can't read it: video and input stay end-to-end encrypted.
 
-- Run [coturn](https://github.com/coturn/coturn) on a VPS, or use a hosted TURN service.
-- Then start the server with:
+**Easiest: Cloudflare's TURN service.** The first 1,000 GB each month are free. A relayed session uses roughly 0.5 GB per hour; direct connections use none.
+
+1. Create a free [Cloudflare](https://dash.cloudflare.com/sign-up) account.
+2. In the dashboard, open **Realtime → TURN Server** and create a TURN key. Copy its **Token ID** and **API token**.
+3. Give them to the server as `CLOUDFLARE_TURN_KEY_ID` and `CLOUDFLARE_TURN_API_TOKEN`. On Render: your service → **Environment** → add both → **Save, rebuild and deploy**.
+
+The server then asks Cloudflare for TURN passwords that expire after 24 hours, and hands them to both devices for each connection. The API token itself never leaves the server.
+
+**Or your own relay:** run [coturn](https://github.com/coturn/coturn) on a VPS and start the server with:
 
 ```bash
 TURN_URLS="turn:turn.example.com:3478,turns:turn.example.com:5349" \
@@ -97,7 +104,7 @@ TURN_SECRET="the static-auth-secret from coturn" \
 npm run server
 ```
 
-The viewer's toolbar shows `direct` or `relayed`, so you can see which path a session is using.
+The viewer's toolbar shows `direct` or `relayed`, so you can see which path a session is using. To check the relay works, add `?relay=1` to the website address (e.g. `https://anysystem.onrender.com/?relay=1`) and connect. That session is forced through the relay and should show `relayed`.
 
 ## Giving the agent to a friend
 
@@ -199,7 +206,8 @@ Only use this on devices you own, or with the clear permission of the person who
 | `PORT` | `8080` | HTTP(S) port |
 | `HOST` | `0.0.0.0` | Listen address |
 | `STUN_URLS` | Google STUN | Comma-separated STUN URLs, or `none` (LAN only) |
-| `TURN_URLS` | none | Comma-separated `turn:` / `turns:` URLs |
+| `CLOUDFLARE_TURN_KEY_ID`, `CLOUDFLARE_TURN_API_TOKEN` | none | Cloudflare TURN key: short-lived relay passwords for every connection (recommended) |
+| `TURN_URLS` | none | Comma-separated `turn:` / `turns:` URLs (your own TURN server) |
 | `TURN_SECRET` | none | coturn `static-auth-secret` (time-limited credentials) |
 | `TURN_USERNAME`, `TURN_CREDENTIAL` | none | Static TURN credentials (if not using `TURN_SECRET`) |
 | `TLS_CERT`, `TLS_KEY` | none | Serve HTTPS directly (paths to PEM files) |

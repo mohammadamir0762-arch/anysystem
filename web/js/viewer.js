@@ -10,6 +10,8 @@ const PLATFORM = localPlatform();
 // Present when this page runs in a viewer window of the desktop agent.
 const IN_APP = window.anysystemViewer || null;
 let serverUrl = defaultServerUrl();
+// Add ?relay=1 to the address to force the TURN relay (to test that it works).
+const RELAY_ONLY = new URLSearchParams(location.search).get('relay') === '1';
 const IS_TOUCH = window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
 
 const el = {
@@ -256,7 +258,7 @@ function defaultName() {
 }
 
 function createPeer(c) {
-  const peer = new Peer(c.iceServers, (data) => c.sig.send({ type: 'signal', sid: c.sid, data }));
+  const peer = new Peer(c.iceServers, (data) => c.sig.send({ type: 'signal', sid: c.sid, data }), { relayOnly: RELAY_ONLY });
 
   peer.pc.ontrack = (ev) => {
     const stream = ev.streams[0] || new MediaStream([ev.track]);

@@ -16,8 +16,8 @@ android {
         applicationId = "app.anysystem.phone"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.1.4"
         // 64-bit ARM only: every Android phone from the last ~8 years. Keeps the APK small.
         ndk { abiFilters += listOf("arm64-v8a") }
         buildConfigField("String", "DEFAULT_SERVER", "\"wss://anysystem.onrender.com/ws\"")

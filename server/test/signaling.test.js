@@ -187,6 +187,80 @@ test('declined request and host disconnect are reported to the viewer', async ()
   await v.close();
 });
 
+test('Cloudflare TURN: short-lived passwords in hello and in every connect-request', async () => {
+  let calls = 0;
+  let last = null;
+  const api = http.createServer((req, res) => {
+    let body = '';
+    req.on('data', (d) => (body += d));
+    req.on('end', () => {
+      calls++;
+      last = { path: req.url, auth: req.headers.authorization, body: JSON.parse(body) };
+      if (req.url.includes('broken-key')) {
+        res.writeHead(401, { 'content-type': 'application/json' });
+        return res.end('{"error":"unauthorized"}');
+      }
+      res.writeHead(201, { 'content-type': 'application/json' });
+      res.end(JSON.stringify({
+        iceServers: [
+          { urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.cloudflare.com:53'] },
+          {
+            urls: [
+              'turn:turn.cloudflare.com:3478?transport=udp',
+              'turn:turn.cloudflare.com:53?transport=udp',
+              'turns:turn.cloudflare.com:443?transport=tcp',
+            ],
+            username: 'short-lived-user',
+            credential: 'short-lived-pass',
+          },
+        ],
+      }));
+    });
+  });
+  await new Promise((r) => api.listen(0, '127.0.0.1', r));
+  process.env.CLOUDFLARE_TURN_API_BASE = `http://127.0.0.1:${api.address().port}`;
+  process.env.CLOUDFLARE_TURN_KEY_ID = 'key-1';
+  process.env.CLOUDFLARE_TURN_API_TOKEN = 'long-term-api-token';
+  const sockets = [];
+  try {
+    const { h, hello, reg } = await host();
+    sockets.push(h);
+    assert.deepEqual(hello.iceServers, [
+      { urls: ['stun:stun.cloudflare.com:3478'] },
+      {
+        urls: ['turn:turn.cloudflare.com:3478?transport=udp', 'turns:turn.cloudflare.com:443?transport=tcp'],
+        username: 'short-lived-user',
+        credential: 'short-lived-pass',
+      },
+    ]);
+    assert.equal(last.path, '/v1/turn/keys/key-1/credentials/generate-ice-servers');
+    assert.equal(last.auth, 'Bearer long-term-api-token');
+    assert.equal(last.body.ttl, 86400);
+    assert.ok(!JSON.stringify(hello).includes('long-term-api-token'), 'API token must never reach clients');
+
+    // The host is told the relay settings again with each request.
+    const v = client();
+    sockets.push(v);
+    await v.next('hello');
+    v.send({ type: 'connect', targetId: reg.id, password: 'pw', name: 'Viewer' });
+    const req = await h.next('connect-request');
+    assert.deepEqual(req.iceServers, hello.iceServers);
+    assert.equal(calls, 1, 'credentials are cached between clients');
+
+    // If Cloudflare fails, clients still get the rest (here STUN is off: nothing).
+    process.env.CLOUDFLARE_TURN_KEY_ID = 'broken-key';
+    const c = client();
+    sockets.push(c);
+    assert.deepEqual((await c.next('hello')).iceServers, []);
+  } finally {
+    delete process.env.CLOUDFLARE_TURN_API_BASE;
+    delete process.env.CLOUDFLARE_TURN_KEY_ID;
+    delete process.env.CLOUDFLARE_TURN_API_TOKEN;
+    await Promise.all(sockets.map((s) => s.close()));
+    api.close();
+  }
+});
+
 test('repeated wrong passwords block the IP', async () => {
   const { h, reg } = await host();
   const v = client();

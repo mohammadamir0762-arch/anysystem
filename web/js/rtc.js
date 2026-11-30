@@ -5,8 +5,9 @@
  * `sendSignal(data)` is called with {sdp} / {candidate} objects to relay.
  */
 export class Peer {
-  constructor(iceServers, sendSignal) {
-    this.pc = new RTCPeerConnection({ iceServers: iceServers || [] });
+  /** @param {{relayOnly?: boolean}} opts  relayOnly: use only TURN (for testing the relay) */
+  constructor(iceServers, sendSignal, { relayOnly = false } = {}) {
+    this.pc = new RTCPeerConnection({ iceServers: iceServers || [], iceTransportPolicy: relayOnly ? 'relay' : 'all' });
     this.sendSignal = sendSignal;
     this.pendingCandidates = [];
     this.pc.onicecandidate = (ev) => {
