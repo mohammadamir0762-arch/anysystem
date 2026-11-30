@@ -122,7 +122,8 @@ You can also build locally for your own OS with `npm --prefix agent run dist`.
 The builds aren't code-signed, so on first launch:
 
 - **Windows** shows SmartScreen: click *More info → Run anyway*.
-- **macOS** says the app can't be verified: right-click the app → *Open*, or allow it in *System Settings → Privacy & Security*.
+- **macOS** says *"AnySystem Agent" Not Opened*: click **Done** (not *Move to Bin*), then go to *System Settings → Privacy & Security*, scroll down and click **Open Anyway**. (On macOS 15 and later, right-click → *Open* no longer skips this.) Or run this once in Terminal:
+  `xattr -dr com.apple.quarantine "/Applications/AnySystem Agent.app"`
 
 Your friend then:
 
