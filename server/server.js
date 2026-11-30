@@ -74,6 +74,7 @@ const MIME = {
   '.ico': 'image/x-icon',
   '.json': 'application/json; charset=utf-8',
   '.webmanifest': 'application/manifest+json; charset=utf-8',
+  '.sh': 'text/plain; charset=utf-8', // install-mac.sh: readable in a browser before running it
 };
 
 const SECURITY_HEADERS = {

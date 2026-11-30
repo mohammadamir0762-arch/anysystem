@@ -115,6 +115,14 @@ The GitHub Actions workflow then builds everything and attaches it to a GitHub R
 
 The website's **Download** button links to the latest release and picks the right file for the visitor's computer. A new person just opens the website on the computer they want to share, clicks Download, and opens the app.
 
+On a Mac, the website also shows a one-line installer that avoids macOS's "Apple could not verify…" block. It's served from your server at `/install-mac.sh`, and you can open that address in a browser to read the script first:
+
+```bash
+curl -fsSL https://anysystem.onrender.com/install-mac.sh | bash
+```
+
+It downloads the right `.dmg` for the Mac's chip, copies the app into Applications and opens it. Files that `curl` downloads aren't marked as coming from the internet, so macOS doesn't block the unsigned app. Run it again to update.
+
 You can also start a build without publishing via **Actions → Build agent → Run workflow**; the files then appear under the run's Artifacts.
 
 You can also build locally for your own OS with `npm --prefix agent run dist`.

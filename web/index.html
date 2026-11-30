@@ -54,6 +54,14 @@
         <h3>Full control: download the app</h3>
         <p class="muted">Download and open AnySystem on the computer or Android phone you want to reach. It shows an ID and password, asks before anyone connects, and lets them use the mouse and keyboard (or tap and type on a phone).</p>
         <a class="btn primary" id="dl-primary" href="https://github.com/mohammadamir0762-arch/anysystem/releases/latest">Download AnySystem</a>
+        <div class="mac-install" id="mac-install" hidden>
+          <p class="small"><strong>Mac: install without the security warning.</strong> Open <em>Terminal</em> (press ⌘ Space, type <em>Terminal</em>, press Return), paste this line and press Return. It downloads the app, puts it in Applications and opens it.</p>
+          <div class="cmd">
+            <code id="mac-install-cmd">curl -fsSL https://anysystem.onrender.com/install-mac.sh | bash</code>
+            <button type="button" class="btn secondary small" id="mac-install-copy">Copy</button>
+          </div>
+          <p class="muted small">Or use the Download button and follow "First time opening it?" below.</p>
+        </div>
         <p class="muted small" id="dl-phone-note" hidden>iPhones and iPads can't be controlled remotely, because Apple doesn't allow it. You can still use this device to control a computer or an Android phone.</p>
         <p class="muted small downloads">
           All versions:

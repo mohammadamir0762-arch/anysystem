@@ -3,7 +3,7 @@
 
 import { Signal, defaultServerUrl } from './signal.js';
 import { Peer, readStats } from './rtc.js';
-import { $, formatId, normalizeId, store, localPlatform } from './util.js';
+import { $, formatId, normalizeId, store, localPlatform, copyText } from './util.js';
 
 const KEYS = { name: 'anysystem.viewer.name', recent: 'anysystem.viewer.recent' };
 const PLATFORM = localPlatform();
@@ -837,6 +837,14 @@ async function setupDownloadButton() {
     }
     if (intel) set('AnySystem-Agent-mac-x64.dmg', 'Download for Mac (Intel)');
     else set('AnySystem-Agent-mac-arm64.dmg', 'Download for Mac (Apple chip)');
+    // The Terminal installer avoids macOS's "Apple could not verify" block for
+    // unsigned apps (it also picks the right chip by itself).
+    const cmd = `curl -fsSL ${location.origin}/install-mac.sh | bash`;
+    $('#mac-install-cmd').textContent = cmd;
+    $('#mac-install-copy').addEventListener('click', async () => {
+      if (await copyText(cmd)) toast('Copied. Paste it into Terminal and press Return.');
+    });
+    $('#mac-install').hidden = false;
   } else {
     // iPhone/iPad can't be controlled; keep the version list visible.
     btn.hidden = true;
