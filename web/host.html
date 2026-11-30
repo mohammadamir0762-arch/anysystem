@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src 'self' blob:; connect-src 'self' ws: wss:; base-uri 'none'">
+  <title>AnySystem · Share this device</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="page-host">
+  <header class="topbar">
+    <a class="brand" href="index.html" id="brand-link">
+      <img src="icon.svg" alt="" width="24" height="24">
+      <span>AnySystem</span>
+    </a>
+    <span class="badge" id="mode-badge">View only</span>
+  </header>
+
+  <main class="host-main">
+    <section class="card" id="unsupported-card" hidden>
+      <h2>This browser can't share its screen</h2>
+      <p class="muted">Phones and some browsers don't allow websites to share the screen. You can still use this phone to <a href="index.html">view and control another device</a>.</p>
+    </section>
+
+    <section class="card" id="id-card">
+      <div class="server-status">
+        <span class="dot" id="server-dot"></span>
+        <span id="server-status">Connecting to server…</span>
+      </div>
+
+      <div class="cred">
+        <span class="cred-label">Your ID</span>
+        <div class="cred-row">
+          <span class="cred-value mono" id="my-id">— — —</span>
+          <button class="icon-btn" id="copy-id" type="button" title="Copy ID" aria-label="Copy ID">Copy</button>
+        </div>
+      </div>
+
+      <div class="cred">
+        <span class="cred-label">Password</span>
+        <div class="cred-row">
+          <span class="cred-value mono" id="my-password">········</span>
+          <button class="icon-btn" id="new-password" type="button" title="Generate a new password" aria-label="New password">New</button>
+          <button class="icon-btn" id="copy-password" type="button" title="Copy password" aria-label="Copy password">Copy</button>
+        </div>
+      </div>
+
+      <button class="btn secondary wide" id="copy-invite" type="button">Copy invite message</button>
+      <p class="muted small" id="mode-note">Give your ID and password only to people you trust. You'll be asked to accept every connection.</p>
+    </section>
+
+    <section class="card warn" id="perm-card" hidden>
+      <h3>Permissions needed</h3>
+      <p class="muted small">macOS needs your OK before AnySystem can share the screen and control the mouse and keyboard. Grant both, then restart the agent.</p>
+      <div class="perm-row" id="perm-screen-row">
+        <span><span class="dot" id="perm-screen-dot"></span>Screen Recording</span>
+        <button class="btn small secondary" id="perm-screen-btn" type="button">Open settings</button>
+      </div>
+      <div class="perm-row" id="perm-access-row">
+        <span><span class="dot" id="perm-access-dot"></span>Accessibility (mouse &amp; keyboard)</span>
+        <button class="btn small secondary" id="perm-access-btn" type="button">Open settings</button>
+      </div>
+    </section>
+
+    <section class="card active" id="active-card" hidden>
+      <div class="active-head">
+        <span class="live-dot"></span>
+        <div>
+          <strong>Sharing your screen with <span id="active-name"></span></strong>
+          <div class="muted small"><span id="active-timer">0:00</span> · <span id="active-state">connecting…</span></div>
+        </div>
+      </div>
+      <label class="switch" id="control-row">
+        <input type="checkbox" id="allow-control" checked>
+        <span class="switch-track"><span class="switch-thumb"></span></span>
+        <span>Allow mouse &amp; keyboard control</span>
+      </label>
+      <button class="btn danger wide" id="end-session" type="button">End session</button>
+    </section>
+
+    <details class="card" id="settings-card" hidden>
+      <summary>Settings</summary>
+      <form id="settings-form" class="stack">
+        <label class="field">
+          <span>Server address</span>
+          <input id="server-url" type="text" spellcheck="false" autocomplete="off" placeholder="wss://your-server.example.com/ws">
+        </label>
+        <button class="btn secondary" type="submit">Save &amp; reconnect</button>
+        <p class="muted small" id="settings-msg"></p>
+      </form>
+    </details>
+  </main>
+
+  <dialog id="request-dialog" class="dialog">
+    <form method="dialog" class="stack">
+      <h3><span id="request-name"></span> wants to connect</h3>
+      <p class="muted" id="request-detail">They will see your screen.</p>
+      <div class="dialog-actions">
+        <button class="btn secondary" value="decline" id="decline-btn">Decline</button>
+        <button class="btn primary" value="accept" id="accept-btn" autofocus>Accept</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script type="module" src="js/host.js"></script>
+</body>
+</html>

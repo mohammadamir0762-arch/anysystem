@@ -1,0 +1,83 @@
+{
+  "name": "anysystem-agent",
+  "productName": "AnySystem Agent",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Desktop agent for AnySystem: share this computer's screen and allow remote control after you accept.",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "prepare-web": "node scripts/copy-web.js",
+    "dist": "npm run prepare-web && electron-builder",
+    "dist:mac": "npm run prepare-web && electron-builder --mac",
+    "dist:win": "npm run prepare-web && electron-builder --win",
+    "dist:linux": "npm run prepare-web && electron-builder --linux",
+    "test": "node --test"
+  },
+  "build": {
+    "appId": "app.anysystem.agent",
+    "productName": "AnySystem Agent",
+    "npmRebuild": false,
+    "files": [
+      "main.js",
+      "preload.js",
+      "input.js",
+      "config.json",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "build/web",
+        "to": "web"
+      }
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "mac": {
+      "category": "public.app-category.utilities",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ]
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "Utility"
+    },
+    "portable": {
+      "artifactName": "${productName}-${version}-portable.${ext}"
+    }
+  },
+  "dependencies": {
+    "@jitsi/robotjs": "0.6.24"
+  },
+  "devDependencies": {
+    "electron": "45.3.2",
+    "electron-builder": "26.18.1"
+  },
+  "author": "AnySystem"
+}

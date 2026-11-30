@@ -1,0 +1,22 @@
+# Render Blueprint: deploys the signaling server + web app as one free web
+# service with HTTPS and WebSockets. In Render: New → Blueprint → pick this repo.
+services:
+  - type: web
+    name: anysystem
+    runtime: node
+    plan: free
+    buildCommand: npm ci --prefix server
+    startCommand: node server/server.js
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      # Render sits behind a proxy; use X-Forwarded-For for per-IP rate limits.
+      - key: TRUST_PROXY
+        value: "1"
+      # Optional, for connections between strict networks (see README):
+      # - key: TURN_URLS
+      #   sync: false
+      # - key: TURN_SECRET
+      #   sync: false

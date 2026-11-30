@@ -1,0 +1,7 @@
+node_modules/
+agent/dist/
+agent/build/
+.playwright-mcp/
+.DS_Store
+*.log
+.env

@@ -1,0 +1,193 @@
+# AnySystem
+
+A small, self-hosted remote desktop app (in the spirit of AnyDesk or TeamViewer) for personal use.
+You can see and control a friend's computer, or your own, **after the person at that computer accepts**.
+It works from any browser, including phones.
+
+```
+ Viewer (any browser)                      Host (the computer being controlled)
+ ┌───────────────────┐   1. "connect to    ┌──────────────────────────────────┐
+ │  web app          │      123 456 789"   │  AnySystem Agent (Electron)      │
+ │  index.html       │ ──────┐     ┌────── │  shows ID + password             │
+ └───────────────────┘       ▼     ▼       │  asks "Accept?" for every request│
+          ▲              ┌─────────────┐   └──────────────────────────────────┘
+          │              │  server/    │                  │
+          │              │  signaling  │  2. relays WebRTC offer/answer only
+          │              └─────────────┘                  │
+          └───────── 3. screen video + mouse/keyboard ────┘
+                        direct peer-to-peer (WebRTC, encrypted)
+```
+
+- **server/**: Node.js signaling server. It pairs devices by a 9-digit ID and serves the web app. Video and input never pass through it.
+- **web/**: the web app.
+  - `index.html` connects to a device.
+  - `host.html` shares a screen. In a normal browser this is view only; inside the agent it allows full control.
+- **agent/**: Electron desktop app for Windows, macOS and Linux. It streams the screen and applies remote mouse and keyboard input using [robotjs](https://github.com/jitsi/robotjs).
+
+## Features
+
+- 9-digit device ID plus a random per-session password, with a host-side **Accept / Decline** prompt for every connection
+- Live screen view (WebRTC, up to 30 fps), with connection stats: resolution, fps, latency, direct or relayed
+- Mouse: move, click, right-click, drag, double-click (including macOS), scroll
+- Keyboard: all keys and shortcuts. ⌘ and Ctrl are swapped automatically between Mac and Windows/Linux, so copy/paste feels native.
+- "Type text" to paste longer text onto the remote machine
+- Full screen with keyboard lock in Chrome/Edge, so shortcuts go to the remote side
+- **Phones as the controller:** tap = click, drag = drag, long-press = right-click, two-finger drag = scroll, plus an on-screen keyboard
+- The host can **switch control off** at any time (view only) or end the session
+- Brute-force protection: 5 wrong passwords from one IP block it for 15 minutes
+- View-only screen sharing straight from a browser tab, with nothing to install
+
+## Quick start (one computer or home network)
+
+You need [Node.js](https://nodejs.org) 18 or newer.
+
+```bash
+npm run setup        # installs server + agent dependencies
+npm run server       # http://localhost:8080
+npm run agent        # in a second terminal: opens the AnySystem Agent window
+```
+
+1. The agent window shows **Your ID** and **Password**.
+2. Open <http://localhost:8080> in a browser, or `http://<this-computer's-LAN-IP>:8080` from a phone or another computer on the same Wi-Fi.
+3. Enter the ID and password, then click **Connect**.
+4. Click **Accept** in the agent window.
+
+On macOS the agent needs two permissions, and shows buttons to open the right settings pages:
+
+- **Screen Recording**, to share the screen
+- **Accessibility**, to control the mouse and keyboard
+
+After granting them, quit and restart the agent. While developing with `npm run agent`, macOS attributes these permissions to the app you launched it from (Terminal, VS Code, …), so grant them to that app.
+
+## Using it over the internet (you and a friend in different places)
+
+### 1. Put the server online with HTTPS
+
+Browsers only allow screen sharing and some features on `https://` pages, so the server needs a public HTTPS address. Any of these work:
+
+- **Quickest test, from your own computer:** run `npm run server`, then
+  `cloudflared tunnel --url http://localhost:8080` ([Cloudflare quick tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/do-more-with-tunnels/trycloudflare/)).
+  It prints an `https://….trycloudflare.com` address you can use right away.
+- **Always-on, free: [Render](https://render.com).** This repo includes a [`render.yaml`](render.yaml) Blueprint.
+  1. Push the repo to GitHub.
+  2. In Render, choose **New → Blueprint** and pick the repo.
+  3. You get `https://<name>.onrender.com`, with HTTPS and WebSockets included, and it redeploys on every push.
+
+  Free instances sleep after about 15 minutes without traffic, so the first visit after that takes up to a minute while it wakes up.
+- **Elsewhere:** any host that supports long-lived WebSockets works, e.g. Railway, Fly.io, or a VPS behind [Caddy](https://caddyserver.com).
+  The start command is `node server/server.js` and the server listens on `PORT`.
+  **Vercel and Netlify won't work for the server**: their serverless functions can't keep WebSocket connections open.
+
+### 2. Point the agent at it
+
+In the agent, open **Settings → Server address** and enter your server, e.g. `https://remote.example.com`. It's converted to `wss://remote.example.com/ws`.
+Or launch the agent with `ANYSYSTEM_SERVER=wss://remote.example.com/ws`.
+
+### 3. (Usually needed across networks) add a TURN relay
+
+WebRTC tries a direct connection first. Some networks (mobile data, corporate or hotel Wi-Fi, CGNAT) block that, and the viewer then shows *"Couldn't connect to the device directly"*. A TURN server relays the encrypted traffic in that case.
+
+- Run [coturn](https://github.com/coturn/coturn) on a VPS, or use a hosted TURN service.
+- Then start the server with:
+
+```bash
+TURN_URLS="turn:turn.example.com:3478,turns:turn.example.com:5349" \
+TURN_SECRET="the static-auth-secret from coturn" \
+npm run server
+```
+
+The viewer's toolbar shows `direct` or `relayed`, so you can see which path a session is using.
+
+## Giving the agent to a friend
+
+To ship an agent that's already pointed at your server, copy `agent/config.example.json` to `agent/config.json` and put your server address in it. It's bundled into the installers.
+
+Build installers with the included GitHub Actions workflow:
+
+1. Push this folder to a GitHub repository, including `agent/config.json` if you made one.
+2. Open **Actions → Build agent → Run workflow**.
+3. Download from the run's **Artifacts**:
+   - Windows: `.exe` installer and a portable `.exe` that needs no install
+   - macOS: `.dmg` for Apple Silicon and for Intel
+   - Linux: `.AppImage`
+
+You can also build locally for your own OS with `npm --prefix agent run dist`.
+
+The builds aren't code-signed, so on first launch:
+
+- **Windows** shows SmartScreen: click *More info → Run anyway*.
+- **macOS** says the app can't be verified: right-click the app → *Open*, or allow it in *System Settings → Privacy & Security*.
+
+Your friend then:
+
+1. Opens the agent. If you didn't bundle a `config.json`, they enter your server address under **Settings**.
+2. Sends you the ID and password. The **Copy invite message** button puts both, plus a link, on the clipboard.
+3. Clicks **Accept** when you connect.
+
+## Phones and tablets
+
+| | Works? |
+|---|---|
+| Control a computer **from** a phone (Android/iPhone browser) | ✅ Yes: touch gestures and an on-screen keyboard |
+| Share a computer's screen view-only from a desktop browser | ✅ Yes: `host.html`, no install |
+| View or control a **phone's** screen | ❌ Not yet: needs a native app (see below) |
+
+Mobile browsers don't let websites capture the screen or inject touches, so a phone can't be the *host* from a web page:
+
+- **Android** can be done with a native app that uses `MediaProjection` (screen capture) and an `AccessibilityService` (to perform taps and swipes). It's the natural next step for this project.
+- **iPhone/iPad** can share the screen (ReplayKit broadcast) in a native app. iOS doesn't allow any app to control the phone remotely, so iPhones could only ever be view only.
+
+## Security model
+
+- **Consent every time.** The host page checks the password itself (the server never stores it) and always shows an Accept / Decline prompt. A wrong password is rejected without bothering the host.
+- **Visible while active.** The agent shows a green "Sharing your screen with …" card and a running timer, and changes its window title (plus a dock badge on macOS). The owner can switch control off or end the session at any time. Closing the window ends the session; the agent never runs hidden.
+- **Encrypted end to end.** Screen and input go peer-to-peer over WebRTC (DTLS-SRTP), and stay encrypted when relayed through TURN. The signaling server only sees IDs, the password check request and connection metadata. Use HTTPS (`wss://`) so the password can't be read on the wire.
+- **Agent hardening.** The UI runs sandboxed with context isolation and has no Node.js access. It can only send validated input events to the native side, and only while a session is active.
+- **Rate limits.** At most 10 connection attempts per minute per IP. After 5 wrong passwords, the IP is blocked for 15 minutes.
+
+Only use this on devices you own, or with the clear permission of the person whose computer it is.
+
+## Configuration
+
+**Server** (environment variables):
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `PORT` | `8080` | HTTP(S) port |
+| `HOST` | `0.0.0.0` | Listen address |
+| `STUN_URLS` | Google STUN | Comma-separated STUN URLs, or `none` (LAN only) |
+| `TURN_URLS` | none | Comma-separated `turn:` / `turns:` URLs |
+| `TURN_SECRET` | none | coturn `static-auth-secret` (time-limited credentials) |
+| `TURN_USERNAME`, `TURN_CREDENTIAL` | none | Static TURN credentials (if not using `TURN_SECRET`) |
+| `TLS_CERT`, `TLS_KEY` | none | Serve HTTPS directly (paths to PEM files) |
+| `TRUST_PROXY` | off | Set to `1` behind a reverse proxy so rate limits use `X-Forwarded-For` |
+
+**Agent:**
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `ANYSYSTEM_SERVER` | `ws://localhost:8080/ws` | Default server address. It overrides `agent/config.json`; the user can still change it in Settings. |
+
+## Development
+
+```bash
+npm test            # server signaling tests + agent input tests
+```
+
+- `server/test/signaling.test.js` covers pairing, password rejection, relay isolation, session teardown, ID takeover between windows, rate limiting and path-traversal protection.
+- `agent/test/input.test.js` checks how input events become robotjs calls on each OS, using a fake robotjs, so nothing actually moves.
+
+If downloading Electron fails during `npm install` (some networks block GitHub release downloads), use a mirror. The download is still checked against Electron's official checksums:
+
+```bash
+ELECTRON_MIRROR="https://cdn.npmmirror.com/binaries/electron/" npm --prefix agent install
+```
+
+## Known limitations / ideas for next steps
+
+- Shares the **primary monitor** only; no monitor switcher yet
+- No clipboard sync or file transfer yet ("Type text" covers pasting text)
+- No audio
+- One viewer at a time per host
+- No unattended access: someone must click Accept each time
+- Holding a modifier while clicking (e.g. Shift+click) may not apply the modifier on macOS hosts

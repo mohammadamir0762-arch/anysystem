@@ -1,0 +1,12 @@
+{
+  "name": "anysystem",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Personal remote desktop: view and control your own or a friend's computer after they accept.",
+  "scripts": {
+    "setup": "npm --prefix server install && npm --prefix agent install",
+    "server": "npm --prefix server start",
+    "agent": "npm --prefix agent start",
+    "test": "npm --prefix server test && npm --prefix agent test"
+  }
+}

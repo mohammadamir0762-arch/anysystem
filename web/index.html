@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f1115">
+  <title>AnySystem</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="page-home">
+  <header class="topbar">
+    <span class="brand">
+      <img src="icon.svg" alt="" width="24" height="24">
+      <span>AnySystem</span>
+    </span>
+  </header>
+
+  <div class="hero">
+    <h1>Remote desktop, your way</h1>
+    <p>Connect to a computer that's sharing with you, or let someone you trust connect to this one.</p>
+  </div>
+
+  <main class="home-main">
+    <section class="card">
+      <h2>Connect to a device</h2>
+      <p class="muted small">Ask the other person for the ID and password shown in their AnySystem window.</p>
+      <form id="connect-form" class="stack" autocomplete="off">
+        <label class="field">
+          <span>Remote ID</span>
+          <input id="remote-id" type="text" inputmode="numeric" placeholder="123 456 789" maxlength="11" required>
+        </label>
+        <label class="field">
+          <span>Password</span>
+          <input id="remote-password" type="password" placeholder="Password" maxlength="64" required autocapitalize="off" spellcheck="false">
+        </label>
+        <label class="field">
+          <span>Your name (shown to them)</span>
+          <input id="viewer-name" type="text" placeholder="e.g. Work laptop" maxlength="40">
+        </label>
+        <button class="btn primary" type="submit" id="connect-btn">Connect</button>
+        <p class="error" id="home-error" role="alert" hidden></p>
+      </form>
+
+      <div class="recent" id="recent" hidden>
+        <h3>Recent</h3>
+        <ul id="recent-list"></ul>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Let someone connect to this device</h2>
+      <div class="option">
+        <h3>Full control: install the agent</h3>
+        <p class="muted">Run the AnySystem agent on the Windows, macOS or Linux computer you want to reach. It shows an ID and password, asks before anyone connects, and lets them use the mouse and keyboard.</p>
+      </div>
+      <div class="option">
+        <h3>View only: share from this browser</h3>
+        <p class="muted">Nothing to install. They can see your screen but can't control it. Works in desktop Chrome, Edge, Firefox and Safari.</p>
+        <a class="btn secondary" href="host.html">Share this screen</a>
+      </div>
+    </section>
+  </main>
+
+  <!-- Remote session view -->
+  <div class="session" id="session" hidden>
+    <div class="session-bar">
+      <span class="title" id="session-title"></span>
+      <span class="view-only" id="view-only" hidden>View only</span>
+      <span class="stats" id="session-stats"></span>
+      <button class="bar-btn" id="kbd-btn" type="button" title="Show keyboard" hidden><span class="lg">Keyboard</span><span class="sm">Keys</span></button>
+      <button class="bar-btn" id="type-btn" type="button" title="Type or paste text on the remote device"><span class="lg">Type text</span><span class="sm">Text</span></button>
+      <button class="bar-btn" id="fs-btn" type="button" title="Full screen"><span class="lg">Full screen</span><span class="sm">Full</span></button>
+      <button class="bar-btn danger" id="disconnect-btn" type="button"><span class="lg">Disconnect</span><span class="sm">End</span></button>
+    </div>
+    <div class="stage" id="stage" tabindex="0">
+      <video id="remote-video" autoplay playsinline muted></video>
+      <div class="overlay" id="overlay">
+        <div class="spinner" id="overlay-spinner"></div>
+        <p class="big" id="overlay-title">Connecting…</p>
+        <p id="overlay-text"></p>
+        <div><button class="btn secondary" id="overlay-btn" type="button" hidden>Back</button></div>
+      </div>
+    </div>
+    <textarea class="kbd-input" id="kbd-input" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Remote keyboard input"></textarea>
+
+    <dialog class="dialog" id="type-dialog">
+      <form method="dialog" class="stack">
+        <h3>Type text on the remote device</h3>
+        <p class="muted small">The text is typed wherever the remote cursor is.</p>
+        <textarea id="type-text" maxlength="5000"></textarea>
+        <div class="dialog-actions">
+          <button class="btn secondary" value="cancel">Cancel</button>
+          <button class="btn primary" value="send">Type it</button>
+        </div>
+      </form>
+    </dialog>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script type="module" src="js/viewer.js"></script>
+</body>
+</html>

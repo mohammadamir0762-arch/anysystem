@@ -1,0 +1,206 @@
+'use strict';
+
+const { test, before, after } = require('node:test');
+const assert = require('node:assert/strict');
+const http = require('node:http');
+const WebSocket = require('ws');
+
+process.env.STUN_URLS = 'none';
+const { start, stop } = require('../server');
+
+let base;
+
+before(async () => {
+  const port = await start(0, '127.0.0.1');
+  base = `127.0.0.1:${port}`;
+});
+
+after(() => stop());
+
+/** Opens a socket and lets tests await the next message of a given type. */
+function client() {
+  const ws = new WebSocket(`ws://${base}/ws`);
+  const inbox = [];
+  const waiters = [];
+  ws.on('message', (raw) => {
+    const msg = JSON.parse(raw.toString());
+    const i = waiters.findIndex((w) => w.type === msg.type);
+    if (i >= 0) waiters.splice(i, 1)[0].resolve(msg);
+    else inbox.push(msg);
+  });
+  return {
+    ws,
+    send: (msg) => ws.send(JSON.stringify(msg)),
+    next(type, ms = 2000) {
+      const i = inbox.findIndex((m) => m.type === type);
+      if (i >= 0) return Promise.resolve(inbox.splice(i, 1)[0]);
+      return new Promise((resolve, reject) => {
+        const waiter = { type, resolve: (m) => (clearTimeout(timer), resolve(m)) };
+        const timer = setTimeout(() => {
+          waiters.splice(waiters.indexOf(waiter), 1);
+          reject(new Error(`timed out waiting for "${type}"`));
+        }, ms);
+        waiters.push(waiter);
+      });
+    },
+    /** Resolves true if no message of this type arrives within ms. */
+    async none(type, ms = 300) {
+      try {
+        await this.next(type, ms);
+        return false;
+      } catch {
+        return true;
+      }
+    },
+    close: () => new Promise((r) => (ws.readyState === WebSocket.CLOSED ? r() : (ws.once('close', r), ws.close()))),
+  };
+}
+
+async function host(extra = {}) {
+  const h = client();
+  const hello = await h.next('hello');
+  h.send({ type: 'host-register', token: 'test-token-' + Math.random().toString(36).slice(2, 12), ...extra });
+  const reg = await h.next('host-registered');
+  return { h, hello, reg };
+}
+
+function get(path) {
+  return new Promise((resolve, reject) => {
+    http.get(`http://${base}${path}`, (res) => {
+      let body = '';
+      res.on('data', (d) => (body += d));
+      res.on('end', () => resolve({ status: res.statusCode, headers: res.headers, body }));
+    }).on('error', reject);
+  });
+}
+
+test('serves the web app and blocks path traversal', async () => {
+  const home = await get('/');
+  assert.equal(home.status, 200);
+  assert.match(home.headers['content-type'], /text\/html/);
+  assert.match(home.body, /AnySystem/);
+  assert.ok(home.headers['content-security-policy']);
+
+  const js = await get('/js/viewer.js');
+  assert.equal(js.status, 200);
+  assert.match(js.headers['content-type'], /javascript/);
+
+  const traversal = await get('/..%2fserver%2fserver.js');
+  assert.ok([403, 404].includes(traversal.status), `got ${traversal.status}`);
+  assert.equal((await get('/nope.html')).status, 404);
+});
+
+test('host gets a 9-digit ID and keeps it when reconnecting with its token', async () => {
+  const token = 'stable-token-1234567890';
+  const { h, hello, reg } = await host({ token });
+  assert.deepEqual(hello.iceServers, []);
+  assert.match(reg.id, /^\d{9}$/);
+  await h.close();
+
+  const again = await host({ token, preferredId: reg.id });
+  assert.equal(again.reg.id, reg.id, 'same device should keep its ID');
+
+  // A second window of the same device takes the ID over; the first is told.
+  const second = await host({ token, preferredId: reg.id });
+  assert.equal(second.reg.id, reg.id);
+  await again.h.next('replaced');
+  await new Promise((r) => again.h.ws.once('close', r));
+  await second.h.close();
+  const again2 = await host({ token, preferredId: reg.id });
+  assert.equal(again2.reg.id, reg.id);
+  Object.assign(again, again2);
+
+  // Someone else asking for that ID (wrong token) gets a different one.
+  const thief = await host({ token: 'another-token-123456789', preferredId: reg.id });
+  assert.notEqual(thief.reg.id, reg.id);
+
+  await again.h.close();
+  await thief.h.close();
+});
+
+test('connecting to an unknown ID reports offline', async () => {
+  const v = client();
+  await v.next('hello');
+  v.send({ type: 'connect', targetId: '999999999', password: 'x' });
+  const err = await v.next('error');
+  assert.equal(err.code, 'offline');
+  await v.close();
+});
+
+test('full handshake: request, accept, relay signals, end', async () => {
+  const { h, reg } = await host();
+  const v = client();
+  await v.next('hello');
+
+  v.send({ type: 'connect', targetId: reg.id, password: 'secret123', name: '  Test\u0007 Viewer  ' });
+  const pending = await v.next('connect-pending');
+  const req = await h.next('connect-request');
+  assert.equal(req.sid, pending.sid);
+  assert.equal(req.password, 'secret123');
+  assert.equal(req.name, 'Test Viewer', 'name is sanitised');
+
+  // Signals are not relayed before the host accepts.
+  v.send({ type: 'signal', sid: req.sid, data: { early: true } });
+  assert.ok(await h.none('signal'));
+
+  h.send({ type: 'connect-response', sid: req.sid, accepted: true });
+  await v.next('connect-accepted');
+
+  h.send({ type: 'signal', sid: req.sid, data: { sdp: { type: 'offer', sdp: 'v=0' } } });
+  const offer = await v.next('signal');
+  assert.equal(offer.data.sdp.type, 'offer');
+
+  v.send({ type: 'signal', sid: req.sid, data: { candidate: { candidate: 'c' } } });
+  const cand = await h.next('signal');
+  assert.equal(cand.data.candidate.candidate, 'c');
+
+  // A third party can't inject into the session.
+  const intruder = client();
+  await intruder.next('hello');
+  intruder.send({ type: 'signal', sid: req.sid, data: { evil: true } });
+  assert.ok(await h.none('signal'));
+  assert.ok(await v.none('signal'));
+
+  v.send({ type: 'end', sid: req.sid });
+  const ended = await h.next('session-ended');
+  assert.equal(ended.reason, 'viewer-ended');
+
+  await Promise.all([h.close(), v.close(), intruder.close()]);
+});
+
+test('declined request and host disconnect are reported to the viewer', async () => {
+  const { h, reg } = await host();
+  const v = client();
+  await v.next('hello');
+
+  v.send({ type: 'connect', targetId: reg.id, password: 'pw' });
+  let req = await h.next('connect-request');
+  h.send({ type: 'connect-response', sid: req.sid, accepted: false, reason: 'declined' });
+  assert.equal((await v.next('connect-rejected')).reason, 'declined');
+
+  v.send({ type: 'connect', targetId: reg.id, password: 'pw' });
+  req = await h.next('connect-request');
+  h.send({ type: 'connect-response', sid: req.sid, accepted: true });
+  await v.next('connect-accepted');
+  await h.close();
+  assert.equal((await v.next('session-ended')).reason, 'peer-disconnected');
+  await v.close();
+});
+
+test('repeated wrong passwords block the IP', async () => {
+  const { h, reg } = await host();
+  const v = client();
+  await v.next('hello');
+  for (let i = 0; i < 5; i++) {
+    v.send({ type: 'connect', targetId: reg.id, password: 'wrong' });
+    const req = await h.next('connect-request');
+    h.send({ type: 'connect-response', sid: req.sid, accepted: false, reason: 'bad-password' });
+    assert.equal((await v.next('connect-rejected')).reason, 'bad-password');
+  }
+  v.send({ type: 'connect', targetId: reg.id, password: 'right' });
+  const err = await v.next('error');
+  assert.equal(err.code, 'rate-limited');
+  assert.ok(err.retryAfter > 0);
+  assert.ok(await h.none('connect-request'), 'blocked attempts never reach the host');
+  await Promise.all([h.close(), v.close()]);
+});
